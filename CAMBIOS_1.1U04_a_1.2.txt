@@ -1,0 +1,242 @@
+=============================================================================
+ NKPatcher 1.2 - todos los cambios desde NKPatcher 11 U04 (Unofficial)
+ soilengreen and Claude (Anthropic) 2026
+=============================================================================
+
+ Camino:  11 U04  ->  11 U05 (version recortada, U05B, U05C)  ->  1.2 U00
+          ->  1.2 U01 (config.cfg)  ->  1.2 U02 (dual boot en config.cfg)
+          ->  1.2 U19 (nkpatcher.ini, parches de juegos, IGR, Macrovision, flicker)
+ Desde la 1.2 cada cambio sube el numero: U01, U02...
+ Se compila con NASM 0.98 (make_nkp12.bat): todos los saltos hacia delante
+ llevan short/near explicito cuando hace falta.
+
+
+-----------------------------------------------------------------------------
+ 1. ELIMINADO
+-----------------------------------------------------------------------------
+ * Config de runtime: config_runtime.inc, rtc.asm, make_runtime.bat,
+   NKP11_config.bin y NKP11_config_open.bin. Todas las opciones se fijan al
+   compilar en config.inc (fan.bin, led.bin y video.bin se siguen leyendo).
+ * PATCH_BACK_MS_KEY (con PB_OPEN_PATH y PATCHBACK_LED_COLOR).
+ * XBL_BLOCK (bloqueo de Xbox Live).
+ * EEPROM virtual: virteeprom.asm, VIRTUAL_EEPROM_PATH y EEPROM_off.bin.
+ * TRI_BOOT (y TRIBOOT_LED_COLOR). El dual boot (TRAY_BOOT) se mantiene.
+ * King boot: KINGROACH_VERSION (NDURE 3.x) y boot1.bin. Con la bandeja
+   abierta solo queda el dual boot.
+ * OPEN_DASH_WITH_NKP y OPEN_DASH_shadowC_OFF: con la bandeja abierta el
+   dash arranca siempre con todas las funciones de NKPatcher.
+ * Comprobacion del reloj con clock.xbe y LED en ciclo (de eso se ocupa
+   ernie, y ahora CLOCK_MIN).
+ * CCI_CACHED_READ (solo existio en las pruebas de U05C).
+ * (1.2 U01) fan.bin, led.bin, video.bin, flicker.bin y shadowc.bin y sus
+   defines (FAN_FILE, LED_FILE, VIDEO_FILE, FLICKER_FILE, SHADOWC_OFF_FILE):
+   todo eso va ahora en config.cfg.
+
+
+-----------------------------------------------------------------------------
+ 2. MOVIDO A config.inc (antes fijo en nkp_top.asm / nkpatcher.asm)
+-----------------------------------------------------------------------------
+ * Unidades, definidas en un solo sitio y usadas por todas las rutas:
+     DRIVE_C  Partition2      DRIVE_E  Partition1
+     DRIVE_F  Partition6      DRIVE_G  Partition7
+     DRIVE_X  Partition3      DRIVE_Y  Partition4      DRIVE_Z  Partition5
+     DRIVE_C_REAL = particion de ACTUAL_C_DRIVE (1 a 19, una o dos cifras;
+     mas de 19 da error al compilar).
+ * Dashes: DASHBOARD_PATH, DB_PATH2, DB_PATH3 (bandeja cerrada) y
+   OPEN_PATH (bandeja abierta), todos con DRIVE_x.
+ * Dashes de rescate RESCUE_DASH1/2 (antes rutas fijas).
+ * Carpeta y nombres de los ficheros de NKPatcher: NKP12_DIR (antes
+   E:\NKP11\, ahora E:\NKP12\) + SHADOWC_OFF_FILE, FAN_FILE, LED_FILE,
+   VIDEO_FILE, FLICKER_FILE y CCI_LOG_FILE.
+ * RESCUE_LED_COLOR (antes 00A5h fijo en nkpatcher.asm): color del LED
+   cuando un dash no existe y prueba los siguientes / los de rescate.
+
+
+-----------------------------------------------------------------------------
+ 3. ANADIDO
+-----------------------------------------------------------------------------
+ * (1.2 U01) E:\NKP12\config.cfg (CFG_FILE, nkpcfg.asm), desde la U03
+   E:\NKP12\nkpatcher.ini: fichero de texto
+   leido al arrancar, antes de la comprobacion de BIOS. Una clave por linea
+   (CLAVE = valor, mayusculas o minusculas, comentarios con ; o #):
+     LED           GREEN, RED, ORANGE, CYCLE... (los de config.inc) o hex
+     FAN           20 a 100 (%) o DEFAULT = 20 %   (U01-U02: AUTO, quitado)
+     VIDEO         DEFAULT (no tocar), 480P (fuerza 480p), VGA (RGB + 480p)
+     FLICKER       DEFAULT (no tocar) o 1 a 5 (forzarlo)
+     SHADOWC       ON / OFF
+     DASH          primer dash, arranque normal (sustituye a DASHBOARD_PATH)
+     DUALBOOT      ON / OFF (sustituye a TRAY_BOOT)                    (U02)
+     LED_DUALBOOT  color del LED en dual boot (sustituye a
+                   ALTDASH_LED_COLOR)                                  (U02)
+     DASH_DUALBOOT primer dash, bandeja abierta (sustituye a OPEN_PATH)
+   (en la U01 VIDEO era 0/1/2 y FLICKER 0-5; en la U02 pasan a palabras)
+   Rutas con C: E: F: G: X: Y: Z: (las particiones de DRIVE_x) o \Device\...,
+   como mucho 127 caracteres. Lo que falte o no sea valido se toma de
+   config.inc. DASH y DASH_DUALBOOT tambien valen con BIOS no original.
+   Se incluye un config.cfg de ejemplo comentado.
+ * (1.2 U01) FAN: 20 % (valor 10) valido; AUTO / FAN_SPEED 0 deja el
+   ventilador en automatico, tambien despues del IGR.
+ * RESCUE_DASH3: tercer dash de rescate.
+ * OPEN_PATH2 y OPEN_PATH3: dashes alternativos con la bandeja abierta.
+ * CLOCK_MIN (+ CLOCK_MIN_YEAR/MONTH/DAY): si el reloj es anterior a esa
+   fecha se pone en ella (00:00:00). Funciona con cualquier BIOS (va antes
+   de la comprobacion de BIOS). Comentado = desactivado.
+ * flicker.bin (FLICKER_FILE), en la U05: 1 byte, 0 = filtro apagado,
+   1 a 5 = activado con ese valor (en la 1.2 U01 paso a config.cfg).
+ * DEBUG_LED (solo pruebas): el LED indica hasta donde llega NKPatcher
+   (rojo = inicio, verde parpadeando = reloj hecho / leyendo BIOS, naranja
+   parpadeando = BIOS original, verde rapido = BIOS no original, rojo
+   parpadeando = bucle de bandeja, color NKP = parcheando, ciclo = hecho).
+ * Comprobacion de BIOS original, lo primero al arrancar:
+   - se lee la flash como el backup de EvoX / BiosXtfLoader v04
+     (MmMapIoSpace FFC00000h, 1 MB, PAGE 204h, copia con rep movsd a un
+     buffer de MmAllocateContiguousMemory) y se calcula el CRC32 del 1 MB;
+   - tabla ms_bios_crc con las 9 BIOS de Microsoft: 3944, 4034, 4132,
+     4627, 4817, 5101, 5530, 5713 y 5838 (comprobadas con los MD5 de
+     RetailMD5Hashes.ini; las variantes alternativas 3944/4034 no estan);
+   - BIOS original: NKPatcher parchea normalmente;
+   - BIOS no original (Cerbios, X2...): no toca nada (ni ventilador, ni
+     video, ni LED); solo lanza los dashes, respetando el dual boot:
+     bandeja cerrada DASHBOARD_PATH, DB_PATH2, DB_PATH3 y rescates;
+     bandeja abierta OPEN_PATH, OPEN_PATH2, OPEN_PATH3 y los anteriores;
+     con CLOSE_TRAY_ALLWAYS cierra la bandeja antes de lanzar.
+   - Probado al 100% en v1.6 (BIOS 5838) y v1.3 (51xx).
+   - xboxapp.asm: importa MmMapIoSpace (177) y MmUnmapIoSpace (183).
+ * ernie.asm: lista de dashes con alternativa (xbelist, "carpeta;fichero"):
+   prueba cada uno con NtOpenFile y lanza el primero que exista; si no
+   existe ninguno, lanza el primero igualmente.
+     C:\bios\default.xbe
+     E:\UDATA\21585554\000000000000\zxbmenu.xbe
+     C:\xodash\borg\borgos.xbe
+   Fechas del reloj de ernie: minima 15/12/2026, maxima 31/12/2099.
+   (ernie.xtf recompilado)
+ * SOPORTE CCI (1.2 U00), opcion CCI_SUPPORT (activada):
+   - la unidad de DVD virtual (CdRom1) monta tambien imagenes CCI (ISO
+     comprimida de Repackinator/Cerbios). Ficheros nuevos ccidrv.asm y
+     lz4dec.asm. Comentada = solo ISO, como el NKPatcher original;
+   - si el fichero empieza por 'CCIM' es CCI: se lee la cabecera, el
+     indice (cache de 1024 entradas) y cada sector se descomprime con LZ4
+     al leerlo (lotes de 16 sectores);
+   - juegos partidos (nombre.1.cci, nombre.2.cci): cada trozo es un CCI
+     completo. No se pueden mezclar trozos ISO y CCI (se rechaza);
+   - los .cci se leen con un segundo handle sincrono y sin cache
+     (lecturas alineadas a 512 bytes);
+   - las paginas de la cache del kernel son de solo lectura para la CPU
+     (el disco las llena por DMA): cada sector se escribe con CR0.WP
+     desactivado y las interrupciones cortadas solo durante esa escritura;
+   - unos 38 KB de pool mientras hay un CCI montado (se liberan al
+     desmontar);
+   - probado: Smashing Drive (USA).cci arranca en v1.6 con BIOS original.
+ * CCI_DEBUG_LOG (solo pruebas, comentado, necesita CCI_SUPPORT): escribe
+   en E:\NKP12\cci_log.txt el montaje, la cabecera CCI, las IOCTL, las
+   lecturas, los pasos de las 8 primeras lecturas CCI y los errores
+   (como mucho 400 lineas por arranque; [n] = IRQL).
+ * Loader CCI: el default.xbe de Repackinator (Hermes attach.xbe) descarta
+   los .cci si el kernel no es Cerbios. parchear_loader_cci.bat (aparte)
+   cambia ese salto por 6 NOP (0F 84 .. -> 90 x6; 0x128C9 en el loader
+   antiguo, 0x12951 en el nuevo con .cso) y actualiza el SHA1 de la seccion, en el PC o en la Xbox por
+   FTP (E:, F:, G:\Games). El original se renombra a default.xbe.cerbios.
+   Con Cerbios el loader parcheado funciona igual.
+
+
+ * PARCHES DE JUEGOS EN MEMORIA (1.2 U03), opcion GAME_PATCHES (activada),
+   gamepatch.asm. Desde la U06 con cualquier VIDEO (antes solo con el
+   progresivo forzado). NtAllocateVirtualMemory pasa primero por NKPatcher, que mira el
+   Title ID del XBE cargado y, si estan los bytes originales, los cambia
+   (los ficheros del disco no se tocan).
+   - Kung Fu Chaos (NTSC, 4D530031): 0xC652D, quita el flag
+     D3DPRESENTFLAG_INTERLACED (20h) de su configuracion de video.
+   - (1.2 U04) Cada juego de la tabla puede llevar GPF_NOFORCE: mientras se
+     ejecuta, NKPatcher no fuerza el progresivo y el juego elige el modo
+     (480p activado en el dashboard). Kung Fu Chaos lo lleva: con el 480p
+     forzado seguia viendose doble aun parcheado.
+   - (1.2 U05) Kung Fu Chaos ya no se parchea (el byte solo funciona con
+     Cerbios debajo): solo GPF_NOFORCE, sale en 480i sin fantasmas.
+     Una entrada puede tener longitud 0 (solo flags).
+   - (1.2 U06) GPF_NOFORCE tambien esconde al juego la marca 480p del
+     dashboard (ExQueryNonVolatileSetting -> patchnvs, bit 00080000h de
+     XC_VIDEO); con la marca Kung Fu Chaos se veia mal incluso en 480i.
+     Los parches de juegos se instalan con cualquier VIDEO.
+   - (1.2 U09) GPF_FULLMODE (idea de Cerbios 2.4.2): con ese juego
+     AvSetDisplayMode no usa el atajo de "mismo modo" (se borra el modo
+     actual del kernel, buscado por C1 E8 03 39 1D). Kung Fu Chaos pasa a
+     GPF_FULLMODE y se fuerza a 480p como los demas.
+   - (1.2 U10) GPF_FIELD (idea de Cerbios 2.4.2): AvSendTVEncoderOption
+     opcion 15 (que campo se muestra) se contesta preguntando al chip de
+     video (Conexant registro 6 bit 0, Xcalibur 2, Focus nada). Kung Fu
+     Chaos: GPF_FULLMODE + GPF_FIELD.
+   - (1.2 U11) GPF_FIELD tambien escribe, tras AvSetDisplayMode con un modo
+     de definicion estandar en un Conexant, los registros del NV2A 680680h
+     = C6ED0h y 680684h = 20Dh, como Cerbios 2.4.2 (el 5101 pone 610h y 1).
+ * GAME_DEBUG (1.2 U07, solo pruebas, necesita GAME_PATCHES): log en
+   E:\NKP12\video_log.txt de los XBE arrancados, las lecturas de XC_VIDEO
+   y las llamadas a AvSetDisplayMode de los juegos; LED naranja / rojo.
+ * nkpatcher.ini (1.2 U17): solo numeros en FAN (0 = 20 %, 20-100),
+   VIDEO (0/1/2), FLICKER (0, 1-5), SHADOWC (1/0), DUALBOOT (1/0) y la
+   clave nueva HDD (1 = F, 2 = F + G; PARTITION_METHOD en tiempo de
+   ejecucion). Kung Fu Chaos con GPF_NOFORCE (GAME_PATCHES activado).
+ * IGR (1.2 U12), como en Cerbios: IGR_DASH (67CD), IGR_GAME (467C) e
+   IGR_FULL (467D) en nkpatcher.ini, una cifra hex por boton. Reinicio
+   rapido al dash, al juego en marcha o reinicio completo. Quitados
+   IGR_TO_DASHBOARD e IGR_FULL_REBOOT; el IGR pasa a expd_space.
+ * KERNEL_DUMP (1.2 U08, solo pruebas): vuelca el kernel en memoria a
+   E:\NKP12\kernel_NNNN.bin antes de parchear (una sola vez).
+ * ernie_2026.asm y make_ernie_2026_with_listing.bat (1.2 U07), junto al
+   ernie.asm.
+
+-----------------------------------------------------------------------------
+ 4. CORREGIDO
+-----------------------------------------------------------------------------
+
+ * Bucle de reinicios con VIDEO = 1 (1.2 U19): los parches de juegos
+   cambiaban la entrada de AvSetDisplayMode antes de instalar el forzado
+   de 480p, que la usa para encontrar la funcion. Ahora van al final.
+ * Filtro de parpadeo (1.2 U16): en la U01 quedaron en nkp_top.asm las
+   ultimas lineas de la lectura de flicker.bin; se ejecutaban siempre y
+   activaban el filtro en todos los juegos. Era lo que corrompia la imagen
+   de Kung Fu Chaos (dibuja por campos). Quitadas: el filtro solo lo pone
+   FLICKER en nkpatcher.ini. (La U15 probo a enganchar el IGR en la propia
+   funcion; no hacia falta y la U16 vuelve al metodo de siempre.)
+ * IGR (1.2 U14): el desvio de KeRaiseIrqlToDpcLevel cambiaba EDX (y ECX)
+   y el kernel solo cambia EAX; Kung Fu Chaos se veia corrupto al empezar
+   a jugar con cualquier NKPatcher. Ahora guarda y restaura ECX y EDX.
+   GAME_PATCHES y GAME_DEBUG desactivados (tabla de juegos vacia).
+ * Macrovision (1.2 U13): el parche anulaba las opciones 1 y 10 de
+   AvSendTVEncoderOption; la 10 (MACROVISION_COMMIT) programa el chip de
+   video para el modo actual y su falta corrompia la imagen de Kung Fu
+   Chaos al empezar a jugar (en cualquier modo). Ahora solo se anula la
+   opcion 1, como en M8+ y Cerbios. Quitada la entrada de Kung Fu Chaos
+   de la tabla de juegos.
+ * Los push de .devn/.devn2/.dosn (cdromimagedrv.asm) y el sub de .frame
+   (nkpatcher.asm) se escriben en bytes: el codigo se auto-parchea sobre
+   ellos y con NASM moderno se acortaban (pantalla negra). Ahora tienen
+   siempre el mismo tamano compile la version de NASM que compile.
+ * Saltos "short jump out of range" con NASM 0.98 (je near db_found y los
+   de attach_virtual_disc).
+ * (1.2 U03) BOOTDASH_SIZE 80 -> 128: las rutas de DASH / DASH_DUALBOOT
+   pueden tener hasta 127 caracteres + el 0.
+ * Montaje de una imagen (IOCTL 1EE7CD01): se comprobaba el valor devuelto
+   por IoDeleteDevice, que no devuelve nada; con basura negativa en EAX el
+   montaje se cortaba antes de enlazar el DVD virtual (en el log salia
+   D00215E8). Tras el reinicio el montaje funcionaba igual, por eso no se
+   notaba.
+
+
+-----------------------------------------------------------------------------
+ 5. VERSION, NOMBRES Y CREDITOS
+-----------------------------------------------------------------------------
+ * Titulo del XBE: NKP-V12_U19 (antes U18, U17, U16, U15, U14, U13, U12, U11, U10, U09, U08, U07, U06, U05, U04, U03, U02, U01, U00, NKP-V11_U05, U05B, U05C).
+ * make_nkp12.bat / make_nkp12_with_listing.bat (list_nkp12.txt).
+ * Carpeta de ficheros en la Xbox: E:\NKP12\ (nkpatcher.ini y cci_log.txt).
+ * Creditos en las cabeceras de los .asm, config.inc, readme.txt y en el
+   texto del XBE: "NKPatcher 1.2 by soilengreen & Claude 2026" (despues
+   de rmenhal y Xman954). Desde la U18 hay una seccion CREDITS completa
+   en readme.txt (en ingles): rmenhal (NKPatcher y los exploits UDE, UDE2,
+   UXE y ndure), Team EvolutionX (EvoX 2.2, M7, M8+ y el metodo de backup
+   de la BIOS), oz_paulb (LBA48), Xman954 (1.1), DUS, Team Cerbios
+   (configuracion del IGR, Macrovision, ideas de GPF_FULLMODE/GPF_FIELD),
+   Team Resurgent (CCI y loader Hermes), Yann Collet (LZ4), XBpartitioner,
+   Phoenix Bios Loader, y soilengreen y Claude (Anthropic) (1.2). Si falta
+   o hay mal algun credito, disculpas y avisad para corregirlo. En el
+   texto del XBE se anade ' IGR config: Team Cerbios '.
+=============================================================================

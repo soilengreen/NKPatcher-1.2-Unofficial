@@ -1,0 +1,680 @@
+;
+;   NKP top
+; 
+;----------------------------------------
+;	new NKP startup by XMAN954
+;	NKPatcher 1.2 - modified by soilengreen and Claude (Anthropic) 2026
+;----------------------------------------
+;%define	DEBUG_ON
+%macro	DBG_LED 1
+%ifdef	DEBUG_LED
+	pushad
+	mov	eax,%1
+	call	set_led
+	popad
+%endif
+%endmacro
+	cld
+	DBG_LED	00F0h			; debug: start (red)
+%ifdef	CLOCK_MIN
+;---------------------------------------
+;	clock: if older than CLOCK_MIN, set it to CLOCK_MIN
+;---------------------------------------
+	call	clock_min
+%endif
+	DBG_LED	0007h			; debug: clock done (green blink)
+;---------------------------------------
+;	E:\NKP12\nkpatcher.ini: led, fan, video, flicker, shadowC and the
+;	first dashes (normal boot / dual boot). Read before the BIOS check
+;	because the dashes are also used with a not original BIOS.
+;---------------------------------------
+	call	cfg_read
+%ifdef KERNEL_DUMP
+	call	kernel_dump		; debug: E:\NKP12\kernel_NNNN.bin
+%endif
+;---------------------------------------
+;	is this an original MS BIOS ? (CRC32 of the flash, read like the
+;	EvoX backup). If not: no patches, no fan, no video, no led,
+;	only the dashes (tray boot still works)
+;---------------------------------------
+	call	bios_check
+	test	eax,eax
+	jz	near hack_bios		; not original BIOS
+	DBG_LED	0077h			; debug: original BIOS (orange blink)
+	;; (1.2 U16: here there were the last lines of the old flicker.bin
+	;; reading, left by mistake in 1.2 U01. They ran always and turned the
+	;; flicker filter on for every game, whatever nkpatcher.ini said. Kung
+	;; Fu Chaos, which draws by fields, showed a corrupt picture with it.
+	;; The flicker filter is set only by FLICKER in nkpatcher.ini.)
+;---------------------------------------
+%ifdef	DEBUG_ON
+	call    write_debug_file	; <<<<<<<<<<<<<<
+%endif
+;---------------------------------------
+;       test tray state stuff
+;---------------------------------------
+	mov	ebx,[options+4]		; get tray options
+	test    ebx,01			; tray mask
+	je	near go_nkp		; nope
+	DBG_LED	0070h			; debug: tray loop (red blink)
+;---------------------------------------
+tr_lp0.	mov	eax,0x07FFFF
+dly_1	dec	eax
+	jnz     short dly_1
+;-------	
+	lea     eax,[tray_data1]	; get tray state
+	push	eax
+        push    byte 0
+        push    byte 3
+        push    byte 20h
+ 	call	dword [HalReadSMBusValue]
+;-------
+        cmp     byte [tray_data1], 40h	; 40h = no disk
+	je	near go_nkp		; normal boot nkp
+        cmp     byte [tray_data1], 60h	; 60h = disk
+	je	near go_nkp		; normal boot nkp
+        cmp     byte [tray_data1], 10h	; 10h = open
+	jne	short tr_lp0.
+;----------------------------------------
+;	tray is open 
+;----------------------------------------
+	mov	ebx,[options+4]		; reload tray options
+	test	ebx,32			; close tray mask
+	je	short do_ad.		; no "close tray", so do open dash
+	call	close_tray		; close it
+	jmp	short do_ad.		; do open dash now
+;----------------------------------------
+do_ad.	mov	eax,[options+12]	; open led color
+	mov     [igr_led+0],eax		; save igr color
+	call    set_led	   		; go set it
+;----------------------------------------
+;    open dash, always with all NKP options
+;----------------------------------------
+	lea	eax,[DB4]		; open dash file 
+	jmp	set_db
+;----------------------------------------
+;    lets boot with all NKP options
+;----------------------------------------
+go_nkp: mov	eax, [options+8]	; nkp led color "closed"
+	mov     [igr_led+0],eax		; save igr color
+	call    set_led	 
+	lea	eax,[DB1]		; first dashfile in list
+set_db 	mov	[nkp_dash+0],eax	; save it (will be tested later in nkpatcher.asm)
+;;;-------------------------------------
+	mov	eax,[options+0]		; SET THE FAN SPEED
+	cmp	eax,50
+	jg	short no_fan.		; invalid value
+	cmp	eax,10	
+	jl 	short no_fan.		; invalid value
+;-------
+	mov	eax,[options+0]	
+	push	eax			; it s there
+ 	push	byte 0
+ 	push	byte 6	   		; fan_register
+ 	push	byte 20h		; pic_address
+ 	call	dword [HalWriteSMBusValue]
+;-------
+ 	push	byte 1			; custom speed
+ 	push	byte 0
+ 	push	byte 5 			; fan_mode
+ 	push	byte 20h		; pic_address
+ 	call	dword [HalWriteSMBusValue]
+	jmp     go_fp.
+;-------
+no_fan. mov	eax,10			; invalid: 20 % (default), also for igr
+	mov	[options+0],eax
+;------
+go_fp.	mov	ebx,[options+4]		; load tray options
+	test	ebx,32			; close tray mask
+	je	near new_start		; run NKP <<<<<<<<<<<<
+;-------
+	mov	eax,0x07FFFF		; ~ 1/100 sec 
+dly_c	dec	eax
+	jnz     short dly_c
+	call	close_tray		; close it, if open
+	jmp	near new_start		; now run NKP <<<<<<<<<<<<
+;;;--------------------------------------------------------------------------
+;;;				 Subs
+;;;--------------------------------------------------------------------------
+open_file:				; eax must point to file string
+	call    get_sz			; go get size of string
+;-------
+	lea     ebx,[handle_save+12]	; has pointer to > handle_save+0
+;-------
+	push	byte 40h		; some unknown attribute ????
+	lea	ecx,[handle_save]	; len of file string 
+	push	ecx			; stack it
+	push	byte 0			; some unknown attribute ????
+	mov	edi,esp			; Object attributes (point to them)
+;-------
+	lea	esi,[IO_status]		; IO status (point to space to put them)
+	mov	[esi+4],dword -1	; mess up status value, tested later
+;--------------------- actual call -----
+	push	byte 40h + 20h		; IN ULONG CreateOptions > FILE_SYNCHRONOUS_IO_NONALERT | FILE_NON_DIRECTORY_FILE
+	push	byte 02h		; IN ULONG ShareAccess   > FILE_SHARE_READ 
+	push	esi			; OUT PIO_STATUS_BLOCK IoStatusBlock
+	push	edi			; IN POBJECT_ATTRIBUTES ObjectAttributes
+	push	dword 120003h		; IN ACCESS_MASK DesiredAccess (src NKP EEPROM stuff) ????
+	push	ebx			; OUT PHANDLE FileHandle
+	call	dword [NtOpenFile]
+	add	esp,4+4+4		; unwind stack !!!
+	ret
+
+;;;--------------------------------------------------------------------------
+get_sz:	mov	[handle_save+4],eax 	; save the location of file string	
+	xor	ebx,ebx			; start at 0
+	mov	ecx,127			; set max len (CFG_DASH_MAX-1)
+nx_chr. cmp	byte [eax+ebx],0	; test it  > thanks DUS !!!
+	je	nx_out.			; found end
+	inc	ebx			; count it
+	loopnz	nx_chr.			; maxcount
+	nop				; error set later (yet to do)!!!!
+nx_out.	mov	[handle_save],ebx	; save len
+	ret
+
+;;;--------------------------------------------------------------------------
+load_byte:
+	call	open_file		; go try to open config file
+	cmp     [esi+4],dword 01h	; status was put here by NtOpenfile (8 bytes total)
+	jne	short no_byt.		; file not there !
+;-------
+ 	mov	eax,[byte_pnt]		; start addr to put data 
+	add	esi, 8			; IO status (point to next space to put them)
+	xor	ecx,ecx
+	push    ecx			; IN PLARGE_INTEGER ByteOffset
+	mov	ecx,[byte_pnt+4]	; size of data 
+	push	ecx	    		; IN ULONG Length "file size"
+	push	eax			; IN PVOID Buffer "data start" 
+	push	esi			; OUT PIO_STATUS_BLOCK IoStatusBlock
+	xor	ecx,ecx
+	push	ecx			; IN PVOID ApcContext OPTIONAL
+	push	ecx			; IN PIO_APC_ROUTINE ApcRoutine OPTIONAL,
+	push	ecx			; IN HANDLE Event OPTIONAL
+	push	dword [ebx]		; IN HANDLE FileHandle
+	call	dword [NtReadFile]	; read the file into overlay
+;-------
+	push	dword [ebx]
+	call	dword [NtClose]
+no_byt. ret 
+;;;--------------------------------------------------------------------------
+close_tray:
+	push	byte 1			; close tray
+ 	push	byte 0
+ 	push	byte 0Ch  		; tray_mode
+ 	push	byte 20h		; pic_address
+ 	call	dword [HalWriteSMBusValue]
+	ret
+
+;;;--------------------------------------------------------------------------
+set_led:
+	cmp	eax, 000fh		; green value
+	je	short set_auto.		; if green set to auto
+;-------
+	push	eax			; must be dword size
+	push	byte 0
+ 	push	byte 8 			; led_register
+ 	push	byte 20h		; pic_address
+ 	call	dword [HalWriteSMBusValue]
+ 	push	byte 1			; manual mode
+ 	push	byte 0
+ 	push	byte 7 			; led_mode
+ 	push	byte 20h		; pic_address
+ 	call	dword [HalWriteSMBusValue]
+	ret
+
+set_auto.
+ 	push	byte 0			; auto mode
+ 	push	byte 0
+ 	push	byte 7 			; led_mode
+ 	push	byte 20h		; pic_address
+ 	call	dword [HalWriteSMBusValue]
+	ret
+
+%ifdef	CLOCK_MIN
+;;;--------------------------------------------------------------------------
+;;;	clock_min: if the clock is older than CLOCK_MIN_YEAR/MONTH/DAY
+;;;	set it to that date (00:00:00)
+;;;--------------------------------------------------------------------------
+clock_min:
+	pushad
+	sub	esp,byte 16
+	mov	ebx,esp			; current time (8 bytes)
+	lea	esi,[esp+8]		; minimum time (8 bytes)
+	push	ebx
+	call	dword [KeQuerySystemTime]
+	push	esi
+	push	dword clockmin_fields
+	call	dword [RtlTimeFieldsToTime]
+	test	al,al
+	jz	short .out		; bad date, do nothing
+	mov	eax,[ebx]
+	mov	edx,[ebx+4]
+	sub	eax,[esi]
+	sbb	edx,[esi+4]
+	jnc	short .out		; clock is ok
+	push	byte 0			; old time (not needed)
+	push	esi			; new time = CLOCK_MIN
+	call	dword [NtSetSystemTime]
+.out:	add	esp,byte 16
+	popad
+	ret
+%endif
+
+;;;--------------------------------------------------------------------------
+;;;	bios_check: CRC32 of the whole 1 MB flash, read the same way as the
+;;;	EvoX BIOS backup (MmMapIoSpace FFC00000h, 1 MB, then rep movsd).
+;;;	Copied in 64 KB blocks to a temporary buffer.
+;;;	returns eax = 1 original Microsoft BIOS, 0 not original (or error)
+;;;--------------------------------------------------------------------------
+%define	FLASH_PHYS	0FFC00000h
+%define	FLASH_SIZE	100000h
+%define	FLASH_CHUNK	10000h
+
+bios_check:
+	push	ebx
+	push	esi
+	push	edi
+	push	ebp
+	push	dword FLASH_CHUNK
+	call	dword [MmAllocateContiguousMemory]
+	test	eax,eax
+	jz	near .no		; no buffer, treat as not original
+	mov	ebp,eax			; EBP = buffer
+	push	dword 204h		; PAGE_READWRITE | PAGE_NOCACHE
+	push	dword FLASH_SIZE
+	push	dword FLASH_PHYS
+	call	dword [MmMapIoSpace]
+	test	eax,eax
+	jz	near .free_no		; can't map the flash
+	mov	ebx,eax			; EBX = flash mapping
+	mov	esi,eax
+	or	edx,byte -1		; crc = FFFFFFFF
+	push	dword FLASH_SIZE/FLASH_CHUNK	; blocks left
+.chunk:	mov	edi,ebp
+	mov	ecx,FLASH_CHUNK/4
+	cld
+	rep	movsd			; copy 64 KB from the flash
+	push	esi
+	mov	edi,ebp
+	mov	ecx,FLASH_CHUNK
+.byte:	mov	al,[edi]
+	inc	edi
+	xor	dl,al
+	mov	ah,8
+.bit:	shr	edx,1
+	jnc	short .nx
+	xor	edx,0EDB88320h
+.nx:	dec	ah
+	jnz	short .bit
+	dec	ecx
+	jnz	short .byte
+	pop	esi
+	dec	dword [esp]
+	jnz	short .chunk
+	pop	eax			; (blocks counter)
+	not	edx
+	push	edx			; save crc
+	push	dword FLASH_SIZE
+	push	ebx
+	call	dword [MmUnmapIoSpace]
+	push	ebp
+	call	dword [MmFreeContiguousMemory]
+	pop	edx
+;-------	look for it in the list
+	mov	esi,ms_bios_crc
+.cmp:	lodsd
+	test	eax,eax
+	jz	short .no		; end of list, not found
+	cmp	eax,edx
+	jne	short .cmp
+	mov	eax,1			; original BIOS
+	jmp	short .out
+.free_no:
+	push	ebp
+	call	dword [MmFreeContiguousMemory]
+.no:	xor	eax,eax
+.out:	pop	ebp
+	pop	edi
+	pop	esi
+	pop	ebx
+	ret
+
+;;;--------------------------------------------------------------------------
+;;;	NOT original BIOS: no patches, no led, no fan, just boot the
+;;;	first dash found (DASHBOARD_PATH, DB_PATH2, DB_PATH3, rescue dashes)
+;;;--------------------------------------------------------------------------
+hack_bios:
+	DBG_LED	0005h			; debug: not original BIOS (green fast)
+	mov	ebp,hack_dash_list	; tray closed dash list
+	mov	ebx,[options+4]		; get tray options
+	test    ebx,01			; tray boot mask
+	jz	short .next		; no tray boot
+;-------	same tray test as the normal boot
+.tr_lp:	mov	eax,0x07FFFF
+.dly:	dec	eax
+	jnz     short .dly
+	lea     eax,[tray_data1]	; get tray state
+	push	eax
+        push    byte 0
+        push    byte 3
+        push    byte 20h
+ 	call	dword [HalReadSMBusValue]
+        cmp     byte [tray_data1], 40h	; 40h = no disk
+	je	short .next		; tray closed
+        cmp     byte [tray_data1], 60h	; 60h = disk
+	je	short .next		; tray closed
+        cmp     byte [tray_data1], 10h	; 10h = open
+	jne	short .tr_lp
+;-------	tray is open
+	mov	ebp,hack_open_list	; open dash list
+	mov	ebx,[options+4]		; reload tray options
+	test	ebx,32			; close tray mask
+	jz	short .next
+	call	close_tray		; close it
+;-------	try the dashes in the list
+.next:	mov	eax,[ebp]
+	test	eax,eax
+	jz	near .none		; no dash found
+	call	open_file		; go try to open it
+	add	ebp,byte 4
+	cmp     [esi+4],dword 01h	; status
+	jne	short .next
+	push	dword [ebx]
+	call	dword [NtClose]		; close it
+;-------	set the launch data page with the dash path
+	mov     esi,[LaunchDataPage]
+	mov	edi,1000h
+        mov     ebx,[esi]
+        test    ebx,ebx
+        jnz     short .m_ok
+        push    edi
+        call    dword [MmAllocateContiguousMemory]
+	test	eax,eax
+	jz	short .none
+        mov     ebx,eax
+        mov     [esi],eax
+.m_ok:  push    byte 1
+        push    edi
+        push    ebx
+        call    dword [MmPersistContiguousMemory]
+        cld
+        mov     edi,ebx
+        xor     eax,eax
+        mov     ecx,400h		; zero all of LDP
+        rep     stosd
+        or      dword [ebx],byte -1
+        mov     [ebx+4],eax
+        lea     edi,[ebx+8]
+        mov     esi,[handle_save+4]	; dash path
+	mov     ecx,[handle_save+0]	; size
+	inc	ecx			; add the 0
+        rep     movsb
+.none:	push    byte 2			; quick reboot
+        call    dword [HalReturnToFirmware]
+.inf:	jmp	short .inf
+
+;;;--------------------------------------------------------------------------
+%include "nkpcfg.asm"
+
+;;;--------------------------------------------------------------------------
+;;; kernel_dump (KERNEL_DUMP, testing only): writes the kernel in memory
+;;; (80010000h, SizeOfImage bytes) to NKP12_DIR + kernel_NNNN.bin, page by
+;;; page; a page that is not in memory is written as zeros. FILE_CREATE: if
+;;; the file is already there nothing is written. All registers kept.
+;;;--------------------------------------------------------------------------
+%ifdef KERNEL_DUMP
+kernel_dump:
+	pushad
+	mov	esi,[XboxKrnlVersion]
+	movzx	eax,word [esi+4]	; build
+	mov	edi,kd_num+3
+	mov	ecx,4
+	mov	ebx,10
+.dec:	xor	edx,edx
+	div	ebx
+	add	dl,'0'
+	mov	[edi],dl
+	dec	edi
+	dec	ecx
+	jnz	short .dec
+
+	mov	ebp,esp
+	sub	esp,4096+12		; [ebp-4] handle, [ebp-12] iosb, zeros
+	cld
+	lea	edi,[ebp-4096-12]
+	xor	eax,eax
+	mov	ecx,1024
+	rep	stosd
+
+	push	dword kd_path		; OBJECT_STRING.Buffer
+	push	dword KD_PATH_LEN | ((KD_PATH_LEN+1) << 16)
+	mov	eax,esp
+	push	byte 40h
+	push	eax
+	push	byte 0
+	mov	edx,esp
+	push	byte 60h		; SYNCHRONOUS_IO_NONALERT | NON_DIRECTORY
+	push	byte 2			; FILE_CREATE (only if not there)
+	push	byte 0			; no sharing
+	push	dword 80h		; FILE_ATTRIBUTE_NORMAL
+	push	byte 0
+	lea	eax,[ebp-12]
+	push	eax
+	push	edx
+	push	dword 40100000h		; GENERIC_WRITE | SYNCHRONIZE
+	lea	eax,[ebp-4]
+	push	eax
+	call	dword [NtCreateFile]
+	add	esp,byte 20
+	test	eax,eax
+	jl	near .out
+
+	mov	eax,[80010000h+3Ch]
+	mov	ecx,[80010000h+eax+50h]	; SizeOfImage
+	add	ecx,0FFFh
+	shr	ecx,12			; pages
+	mov	esi,80010000h
+.page:	push	ecx
+	push	esi
+	call	dword [MmIsAddressValid]
+	mov	edx,esi
+	test	al,al
+	jnz	short .write
+	lea	edx,[ebp-4096-12]	; not in memory: zeros
+.write:	push	byte 0			; ByteOffset: current position
+	push	dword 4096
+	push	edx
+	lea	eax,[ebp-12]
+	push	eax
+	push	byte 0
+	push	byte 0
+	push	byte 0
+	push	dword [ebp-4]
+	call	dword [NtWriteFile]
+	pop	ecx
+	add	esi,4096
+	dec	ecx
+	jnz	short .page
+
+	push	dword [ebp-4]
+	call	dword [NtClose]
+.out:	mov	esp,ebp
+	popad
+	ret
+
+kd_path:	db	NKP12_DIR,'kernel_'
+kd_num:		db	'0000.bin'
+KD_PATH_LEN	equ	$-kd_path
+		db	0
+%endif
+
+;;;--------------------------------------------------------------------------
+%ifdef	DEBUG_ON
+write_debug_file:
+	lea	eax,[infofilestr]
+	mov	[infofile+4],eax
+	push	eax
+	mov	ebx,esp			; File handle
+;-------
+	lea	esi,[IO_status+16]	; IO status (point to space to put them)
+;-------
+	push	byte 40h
+	lea	eax,[infofile]
+	push	eax
+	push	byte 0
+	mov	edi,esp		; Object attributes
+;--------------------- actual call -----
+	push	byte 62h		; IN ULONG CreateOptions
+	push	byte 03h		; IN ULONG CreateDisposition
+	push	byte 03h		; IN ULONG ShareAccess (read/write)
+	push	80h			; IN ULONG FileAttributes
+	push	byte 0			; IN PLARGE_INTEGER AllocationSize OPTIONAL
+	push	esi			; OUT PIO_STATUS_BLOCK IoStatusBlock
+	push	edi			; IN POBJECT_ATTRIBUTES ObjectAttributes
+	push	dword 40100000h		; IN ACCESS_MASK DesiredAccess
+	push	ebx			; OUT PHANDLE FileHandle
+	call	dword [NtCreateFile]
+;---------------------------------------
+ 	lea	eax,[IO_status] 	; start addr to get data to write for debug file
+
+	lea	eax,[80000000h]		; start of kernel
+
+	lea	esi,[spare]		; IO status (point to space to put them)
+	xor	ecx,ecx
+;--------------------- actual call -----
+	push    ecx			; IN PLARGE_INTEGER ByteOffset
+	push	dword 327680 		; IN ULONG Length "file size" ??????? 16,32 bits
+	push	eax			; IN PVOID Buffer "data start" 
+	push	esi			; OUT PIO_STATUS_BLOCK IoStatusBlock
+	push	ecx			; IN PVOID ApcContext OPTIONAL
+	push	ecx			; IN PIO_APC_ROUTINE ApcRoutine OPTIONAL,
+	push	ecx			; IN HANDLE Event OPTIONAL
+	push	dword [ebx]		; IN HANDLE FileHandle
+	call	dword [NtWriteFile]
+;---------------------------------------
+	push	dword [ebx]
+	call	dword [NtClose]
+	add	esp,16			; unwind stack !!!
+	ret
+%endif
+	align   16 
+	db	' Copyright 2004 rmenhal '
+	db      ' http://forums.xbox-scene.com '
+	db	' modified by Xman954   '
+	db	' NKPatcher 1.2 by soilengreen & Claude 2026 '
+	db	' IGR config: Team Cerbios '
+;-----------------------------------------
+%define	TV0	0
+%define	TV5	0
+%define	TV7	0
+%define	VFR	0
+%define	VFP	0
+%define	VFF	0
+%define FF_VAL  5
+;------------------------------
+%ifndef	FAN_SPEED
+%define FAN_SPEED 10		; 20 % (default)
+%endif
+;------------------------------
+%ifdef 	TRAY_BOOT
+%define	TV0	1
+%endif
+%ifdef	CLOSE_TRAY_ALLWAYS
+%define	TV5	32
+%endif
+%ifdef	BOOT_DASH_ONLY
+%define TV7	128
+%endif
+;------------------------------
+%ifdef 	VIDEO_FORCE_PROGRESSIVE
+%define	VFP	1
+%endif
+%ifdef 	VIDEO_FORCE_RGB
+%define	VFR	2
+%endif
+%ifdef 	FLICKER_FILTER
+%define	VFF	4
+%endif
+%ifdef  FLICKER_FILTER_VALUE 
+%define FF_VAL FLICKER_FILTER_VALUE
+%endif
+;------------------------------
+%define	VID_SET 	VFR+VFP+VFF
+%define TRAY_VAL        TV0+TV5+TV7
+;------------------------------
+	align   16  
+;------------------------------
+IO_status:	dd 0,0,0,0
+		dd 0,0,0,0
+handle_save:	dd 0,0,0,handle_save
+spare:		dd 0FFFFFFFFh,0FFFFFFFFh,0,0	; markers
+nkp_dash	dd 0,0,0,0 			; pointer to dash , len of dash str
+byte_pnt        dd 0,1
+igr_led		dd 0,0
+igr_masks	dd IGR_MASK_DASH, IGR_MASK_GAME, IGR_MASK_FULL	; nkpatcher.ini
+;------------------------------
+options:		; ****** options (fixed at compile time)
+	dd	FAN_SPEED, TRAY_VAL, NKP_LED_COLOR, ALTDASH_LED_COLOR
+	dd	0, VID_SET, FF_VAL, 0
+	dd	0,0,0,0
+	times   64-$+options db 0
+;------------------------------
+DB1:	db	DASHBOARD_PATH		; (nkpatcher.ini DASH can replace it)
+	times   CFG_DASH_MAX-$+DB1 db 0
+;------------------------------
+DB2:	db	DB_PATH2
+	times   80-$+DB2 db 0
+;------------------------------
+DB3:	db	DB_PATH3
+	times   80-$+DB3 db 0
+;------------------------------
+DB4:	db	OPEN_PATH		; (nkpatcher.ini DASH_DUALBOOT can replace it)
+	times   CFG_DASH_MAX-$+DB4 db 0
+;------------------------------
+DB5:	db	OPEN_PATH2
+	times   80-$+DB5 db 0
+;------------------------------
+DB6:	db	OPEN_PATH3
+	times   80-$+DB6 db 0
+;------------------------------
+	align   4
+;------------------------------
+;-------------------------------------------------------------------------------------------
+rescuedash1:	db	RESCUE_DASH1,0,0
+rescuedash2:	db	RESCUE_DASH2,0,0
+rescuedash3:	db	RESCUE_DASH3,0,0
+;-----------
+;	original Microsoft BIOS: CRC32 of the 1 MB flash (see bios_check)
+;	(256 KB BIOS are mirrored 4 times in the 1 MB)
+;-----------
+	align	4
+ms_bios_crc:	dd	032A9ECB6h	; 3944
+		dd	00D6FC88Fh	; 4034
+		dd	049D8055Ah	; 4132
+		dd	0CCB97A84h	; 4627
+		dd	03F30863Ah	; 4817
+		dd	08534A581h	; 5101
+		dd	0D30C37BDh	; 5530
+		dd	006B8F520h	; 5713
+		dd	0B486FCBDh	; 5838
+		dd	0		; end of list
+hack_dash_list:	dd	DB1, DB2, DB3, rescuedash1, rescuedash2, rescuedash3, 0
+hack_open_list:	dd	DB4, DB5, DB6, DB1, DB2, DB3, rescuedash1, rescuedash2, rescuedash3, 0
+;-----------
+%ifdef	CLOCK_MIN
+clockmin_fields:	dw CLOCK_MIN_YEAR	; Year
+		dw CLOCK_MIN_MONTH	; Month
+		dw CLOCK_MIN_DAY	; Day
+		dw 0		; Hour
+		dw 0		; Minute
+		dw 0		; Second
+		dw 0		; Milliseconds
+		dw 0		; Weekday (ignored)
+%endif
+;--------------------------------------------------------------------------------------------
+infofilestr:	db DRIVE_E,'debug.bin',0   	; E:\debug.bin
+infofile 	dd $-infofilestr-1,0,0,0 ; < space for handle 
+;-----------
+;;; --------------------------------------------------------------------------
+tray_data1	dd 0		; put tray data here 
+;-------------------------------------------
