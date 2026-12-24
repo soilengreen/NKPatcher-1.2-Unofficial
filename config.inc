@@ -70,7 +70,7 @@
 ;%define CCI_DEBUG_LOG
 ;;;---------------------------------------------------------------------------
 ;;; set fan speed with NKP modes only (if omitted then no fan speed change)
-%define FAN_SPEED    32	; < CHANGE IT HERE ( % fan speed / 2 ) 10-50
+%define FAN_SPEED    10	; < CHANGE IT HERE ( % fan speed / 2 ) 10-50
 				;   (nkpatcher.ini FAN = 20-100 % or DEFAULT = 20 %)
 ;;;---------------------------------------------------------------------------
 ;;; BIOS check (1.2 U20): 1 = check that the BIOS is an original Microsoft
