@@ -6,6 +6,7 @@
  Camino:  11 U04  ->  11 U05 (version recortada, U05B, U05C)  ->  1.2 U00
           ->  1.2 U01 (config.cfg)  ->  1.2 U02 (dual boot en config.cfg)
           ->  1.2 U19 (nkpatcher.ini, parches de juegos, IGR, Macrovision, flicker)
+          ->  1.2 U20 (BIOSCHECK)  ->  1.2 U21 (un solo ernie.asm, ini con NKPConfig)
  Desde la 1.2 cada cambio sube el numero: U01, U02...
  Se compila con NASM 0.98 (make_nkp12.bat): todos los saltos hacia delante
  llevan short/near explicito cuando hace falta.
@@ -31,6 +32,8 @@
  * (1.2 U01) fan.bin, led.bin, video.bin, flicker.bin y shadowc.bin y sus
    defines (FAN_FILE, LED_FILE, VIDEO_FILE, FLICKER_FILE, SHADOWC_OFF_FILE):
    todo eso va ahora en config.cfg.
+ * (1.2 U20) fan.bin, led.bin y video.bin, que seguian en el pack sin
+   usarse.
 
 
 -----------------------------------------------------------------------------
@@ -73,7 +76,8 @@
    Rutas con C: E: F: G: X: Y: Z: (las particiones de DRIVE_x) o \Device\...,
    como mucho 127 caracteres. Lo que falte o no sea valido se toma de
    config.inc. DASH y DASH_DUALBOOT tambien valen con BIOS no original.
-   Se incluye un config.cfg de ejemplo comentado.
+   (1.2 U21) El fichero ya no va en el pack: lo genera NKPConfig, completo
+   y comentado. Sin el fichero vale todo lo de config.inc.
  * (1.2 U01) FAN: 20 % (valor 10) valido; AUTO / FAN_SPEED 0 deja el
    ventilador en automatico, tambien despues del IGR.
  * RESCUE_DASH3: tercer dash de rescate.
@@ -104,12 +108,13 @@
    - xboxapp.asm: importa MmMapIoSpace (177) y MmUnmapIoSpace (183).
  * ernie.asm: lista de dashes con alternativa (xbelist, "carpeta;fichero"):
    prueba cada uno con NtOpenFile y lanza el primero que exista; si no
-   existe ninguno, lanza el primero igualmente.
-     C:\bios\default.xbe
-     E:\UDATA\21585554\000000000000\zxbmenu.xbe
-     C:\xodash\borg\borgos.xbe
-   Fechas del reloj de ernie: minima 15/12/2026, maxima 31/12/2099.
-   (ernie.xtf recompilado)
+   existe ninguno, lanza el primero igualmente. Desde la 1.2 U21:
+     C:\bioses\default.xbe
+     C:\default.xbe
+     E:\bios\default.xbe
+   Fechas del reloj de ernie: minima 16/12/2026, maxima 31/12/2099.
+   Se compila con make_ernie.bat (o make_ernie_with_listing.bat); el
+   ernie.xtf ya no va en el pack.
  * SOPORTE CCI (1.2 U00), opcion CCI_SUPPORT (activada):
    - la unidad de DVD virtual (CdRom1) monta tambien imagenes CCI (ISO
      comprimida de Repackinator/Cerbios). Ficheros nuevos ccidrv.asm y
@@ -181,8 +186,11 @@
    IGR_TO_DASHBOARD e IGR_FULL_REBOOT; el IGR pasa a expd_space.
  * KERNEL_DUMP (1.2 U08, solo pruebas): vuelca el kernel en memoria a
    E:\NKP12\kernel_NNNN.bin antes de parchear (una sola vez).
- * ernie_2026.asm y make_ernie_2026_with_listing.bat (1.2 U07), junto al
-   ernie.asm.
+ * (1.2 U07 a U20) ernie_2026.asm y make_ernie_2026_with_listing.bat junto
+   al ernie.asm; desde la U21 hay un solo ernie.asm.
+ * BIOSCHECK (1.2 U20) en nkpatcher.ini y BIOS_CHECK en config.inc:
+   1 = comprobar la BIOS (por defecto), 0 = no comprobarla y parchear
+   siempre (con una BIOS hackeada la consola no arranca).
 
 -----------------------------------------------------------------------------
  4. CORREGIDO
@@ -225,7 +233,7 @@
 -----------------------------------------------------------------------------
  5. VERSION, NOMBRES Y CREDITOS
 -----------------------------------------------------------------------------
- * Titulo del XBE: NKP-V12_U19 (antes U18, U17, U16, U15, U14, U13, U12, U11, U10, U09, U08, U07, U06, U05, U04, U03, U02, U01, U00, NKP-V11_U05, U05B, U05C).
+ * Titulo del XBE: NKP-V12_U21 (antes U20, U19, U18, U17, U16, U15, U14, U13, U12, U11, U10, U09, U08, U07, U06, U05, U04, U03, U02, U01, U00, NKP-V11_U05, U05B, U05C).
  * make_nkp12.bat / make_nkp12_with_listing.bat (list_nkp12.txt).
  * Carpeta de ficheros en la Xbox: E:\NKP12\ (nkpatcher.ini y cci_log.txt).
  * Creditos en las cabeceras de los .asm, config.inc, readme.txt y en el

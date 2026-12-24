@@ -36,10 +36,15 @@
 ;	is this an original MS BIOS ? (CRC32 of the flash, read like the
 ;	EvoX backup). If not: no patches, no fan, no video, no led,
 ;	only the dashes (tray boot still works)
+;	1.2 U20: BIOSCHECK = 0 (nkpatcher.ini) or BIOS_CHECK 0 (config.inc)
+;	skips the check: the BIOS is taken as original.
 ;---------------------------------------
+	cmp	byte [bios_check_on],0
+	je	short bios_skip		; BIOSCHECK = 0
 	call	bios_check
 	test	eax,eax
 	jz	near hack_bios		; not original BIOS
+bios_skip:
 	DBG_LED	0077h			; debug: original BIOS (orange blink)
 	;; (1.2 U16: here there were the last lines of the old flicker.bin
 	;; reading, left by mistake in 1.2 U01. They ran always and turned the

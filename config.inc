@@ -73,6 +73,13 @@
 %define FAN_SPEED    32	; < CHANGE IT HERE ( % fan speed / 2 ) 10-50
 				;   (nkpatcher.ini FAN = 20-100 % or DEFAULT = 20 %)
 ;;;---------------------------------------------------------------------------
+;;; BIOS check (1.2 U20): 1 = check that the BIOS is an original Microsoft
+;;;   one (CRC32 of the flash); if not, nothing is patched and only the dash
+;;;   is started. 0 = do not check (the kernel is always patched: with a
+;;;   hacked BIOS the console will not boot). BIOSCHECK in nkpatcher.ini
+;;;   changes it.
+%define BIOS_CHECK	1
+;;;---------------------------------------------------------------------------
 ;;; tray boot enable (dual boot)
 %define TRAY_BOOT 
 ;;; close the tray at boot (also after tray booting the open dash)
@@ -94,7 +101,7 @@
 ;;;---------------------------------------------------------------------------
 %define DASHBOARD_PATH	DRIVE_E,'dashboards\unleashx\default.xbe'
 %define DB_PATH2 	DRIVE_E,'dashboards\evox\default.xbe'
-%define DB_PATH3 	DRIVE_F,'test\default.xbe'
+%define DB_PATH3 	DRIVE_F,'dashboard\default.xbe'
 ;;;---------------------------------------------------------------------------
 ;;;   Dashboard path for tray OPEN dash when using dual boot
 ;;;---------------------------------------------------------------------------

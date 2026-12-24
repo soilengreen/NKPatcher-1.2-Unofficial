@@ -1,5 +1,5 @@
 --------------------
-NKPatcher 1.2 - U19
+NKPatcher 1.2 - U21
   soilengreen and Claude (Anthropic) 2026
   (basado en NKPatcher 11 Unofficial, version recortada U05)
   Todos los cambios desde la 11 U04, ordenados: CAMBIOS_1.1U04_a_1.2.txt
@@ -32,6 +32,47 @@ CREDITS
 
  If any credit is missing or wrong, please accept my apologies and let me
  know so I can correct it.
+--------------------
+Version 1.2 U21
+
+ * nkpatcher.ini ya no va en el pack: se genera con NKPConfig (2.0 o
+   posterior), que lo escribe completo y comentado en E:\NKP12\ al
+   guardar. Sin ese fichero NKPatcher arranca con lo de config.inc.
+ * Un solo ernie.asm (se compila con make_ernie.bat o
+   make_ernie_with_listing.bat). Quitados ernie_2026.asm,
+   make_ernie_2026_with_listing.bat y el ernie.xtf compilado.
+     Reloj: fecha minima 16/12/2026, maxima 31/12/2099.
+     Lista (se lanza el primero que exista; si no hay ninguno, el
+     primero igualmente):
+       C:\bioses\default.xbe
+       C:\default.xbe
+       E:\bios\default.xbe
+ * config.inc: DB_PATH3 y OPEN_PATH3 = F:\dashboard\default.xbe,
+   RESCUE_DASH3 = E:\rescuedash\default.xbe.
+ * Quitados del pack la carpeta .git y list_nkp12.txt (se genera al
+   compilar con listado).
+ * Titulo del XBE NKP-V12_U21.
+
+--------------------
+Version 1.2 U20
+
+ * NUEVO: opcion BIOSCHECK en nkpatcher.ini (y BIOS_CHECK en config.inc,
+   valor por defecto 1).
+     1 = comprobar que la BIOS es original de Microsoft (como hasta ahora):
+         con una BIOS hackeada no se parchea nada y solo se lanza el dash.
+     0 = no comprobarla: la BIOS se da por original y se parchea siempre.
+         OJO: con una BIOS hackeada la consola no arrancara; se vuelve a
+         poner 1 por FTP o desde un dash de rescate.
+   Se lee antes de la comprobacion (nkpatcher.ini se lee siempre antes).
+   Si falta la linea o el valor no es 0 / 1, vale BIOS_CHECK.
+   Comprobado en emulador: sin fichero, 0, 1, 2 (no valido) y el
+   nkpatcher.ini de ejemplo.
+ * nkpatcher.ini: en VIDEO y FLICKER, "do not touch it" pasa a "default"
+   (igual que en NKPConfig).
+ * Quitados del pack fan.bin, led.bin y video.bin: desde la U01 no se usan
+   (todo va en nkpatcher.ini).
+ * Titulo del XBE NKP-V12_U20.
+
 --------------------
 Version 1.2 U19
 

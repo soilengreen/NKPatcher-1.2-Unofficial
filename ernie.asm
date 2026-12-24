@@ -64,9 +64,9 @@ maxtimefields	dw 2099		; Year
 
 ;;; xbe paths, tried in this order (folder;file). If none is found
 ;;; the first one is launched anyway.
-xbelist	db '\Device\Harddisk0\Partition2\bios;default.xbe',0			; C:\bios\default.xbe
-	db '\Device\Harddisk0\Partition1\UDATA\21585554\000000000000;zxbmenu.xbe',0	; E:\UDATA\21585554\000000000000\zxbmenu.xbe
-	db '\Device\Harddisk0\Partition2\xodash\borg;borgos.xbe',0		; C:\xodash\borg\borgos.xbe
+xbelist	db '\Device\Harddisk0\Partition2\bioses;default.xbe',0			; C:\bioses\default.xbe
+	db '\Device\Harddisk0\Partition2;default.xbe',0				; C:\default.xbe
+	db '\Device\Harddisk0\Partition1\bios;default.xbe',0			; E:\bios\default.xbe
 	db 0			; end of list
 
 

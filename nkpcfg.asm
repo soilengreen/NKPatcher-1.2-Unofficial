@@ -389,6 +389,12 @@ cfg_shadowc:				; 1 on, 0 off
 	mov	[shadowc_off],al
 .x:	ret
 
+cfg_bioscheck:				; 1 check the BIOS, 0 do not (1.2 U20)
+	call	cfg_bit
+	jc	short .x
+	mov	[bios_check_on],al
+.x:	ret
+
 cfg_dualboot:				; 1 on, 0 off
 	call	cfg_bit
 	jc	short .x
@@ -527,6 +533,7 @@ cfg_keys:
 	dd	cfg_k_leddual,	cfg_led_dual
 	dd	cfg_k_dashdual,	cfg_dash_dual
 	dd	cfg_k_hdd,	cfg_hdd
+	dd	cfg_k_bioscheck, cfg_bioscheck
 	dd	cfg_k_igrdash,	cfg_igr_dash
 	dd	cfg_k_igrgame,	cfg_igr_game
 	dd	cfg_k_igrfull,	cfg_igr_full
@@ -569,6 +576,7 @@ cfg_k_dualboot	db 'DUALBOOT',0
 cfg_k_leddual	db 'LED_DUALBOOT',0
 cfg_k_dashdual	db 'DASH_DUALBOOT',0
 cfg_k_hdd	db 'HDD',0
+cfg_k_bioscheck	db 'BIOSCHECK',0
 cfg_k_igrdash	db 'IGR_DASH',0
 cfg_k_igrgame	db 'IGR_GAME',0
 cfg_k_igrfull	db 'IGR_FULL',0
@@ -603,6 +611,7 @@ cfg_path	db NKP12_DIR,CFG_FILE,0,0
 	align	4
 cfg_vlen	dd 0
 shadowc_off	dd 0			; 1 = SHADOWC = OFF
+bios_check_on	dd BIOS_CHECK		; 0 = BIOSCHECK = 0 (no BIOS check)
 cfg_val		times CFG_VAL_SIZE db 0	; value in capitals
 cfg_raw		times CFG_VAL_SIZE db 0	; value as written
 cfg_tmp		times CFG_DASH_MAX+4 db 0
