@@ -1,5 +1,5 @@
 --------------------
-NKPatcher 1.2 - U19
+NKPatcher 1.2 - U23
   soilengreen and Claude (Anthropic) 2026
   (basado en NKPatcher 11 Unofficial, version recortada U05)
   Todos los cambios desde la 11 U04, ordenados: CAMBIOS_1.1U04_a_1.2.txt
