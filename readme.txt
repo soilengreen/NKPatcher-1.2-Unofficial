@@ -1,5 +1,5 @@
 --------------------
-NKPatcher 1.2 - U22
+NKPatcher 1.2 - U23
   soilengreen and Claude (Anthropic) 2026
   (basado en NKPatcher 11 Unofficial, version recortada U05)
   Todos los cambios desde la 11 U04, ordenados: CAMBIOS_1.1U04_a_1.2.txt
@@ -32,6 +32,28 @@ CREDITS
 
  If any credit is missing or wrong, please accept my apologies and let me
  know so I can correct it.
+--------------------
+Version 1.2 U23
+
+ * ARREGLO CCI: las lecturas de un disco CCI las hace ahora un hilo propio
+   (cci_thread, prioridad 16, por encima de los hilos del juego), como un
+   lector de DVD: la peticion solo se pone en cola y se devuelve "pendiente"
+   al momento, sin esperar nada. Antes se leia y descomprimia en el momento,
+   esperando al bloqueo y al disco duro, y eso no se puede hacer si la
+   peticion llega a IRQL 2 (DPC), como hace el streaming de musica de
+   Frogger - Ancient Shadow: se congelaba en "Press Start". Con ISO no
+   pasaba porque la peticion se pasa al disco duro sin esperar.
+   El registro de depuracion (U23D) mostraba la ultima lectura (cabecera de
+   sound\st_title.rws) terminada bien y despues ya nada.
+ * El hilo se crea al montar el primer CCI (cci_start_thread). Si no se
+   pudiera crear, las lecturas siguen como antes (sincronas).
+ * Comprobado en emulador: las pruebas de siempre (CCI de 1 y 2 trozos, ISO,
+   mezcla, cabecera rota, datos corruptos) y con el CCI de Frogger: 280
+   lecturas comparadas con el descompresor de referencia, cola de varias
+   lecturas completadas en orden, ninguna espera dentro de la peticion.
+ * Las ISO no cambian.
+ * Titulo del XBE NKP-V12_U23.
+
 --------------------
 Version 1.2 U22
 

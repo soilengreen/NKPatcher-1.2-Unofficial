@@ -317,6 +317,10 @@ struc			VIRTUAL_CDROM_EXTENSION
 .cci_idx_count:		resd 1	; CCI: cached entries
 .cci_idx_ptr:		resd 1	; CCI: address of the first cached entry
 .cci_dbg_count:		resd 1	; CCI: reads done (CCI_DEBUG_LOG step lines)
+.cci_work_event:	resb KEVENT_size	; CCI: work for the CCI thread (U23)
+.cci_q_head:		resd 1	; CCI: queued read IRPs (first)
+.cci_q_tail:		resd 1	; CCI: queued read IRPs (last)
+.cci_thread_ok:		resd 1	; CCI: 1 = the CCI thread is running
 endstruc
 
 

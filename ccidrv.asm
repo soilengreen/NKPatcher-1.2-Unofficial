@@ -227,6 +227,92 @@ cci_close_slice:
 
 
 ;;; --------------------------------------------------------------------------
+;;; cci_start_thread: starts the CCI thread the first time (U23)
+;;;	ecx = our device object, edi = its VIRTUAL_CDROM_EXTENSION
+;;;	all registers preserved. If the thread can't be made, reads stay
+;;;	synchronous as before (cci_thread_ok = 0).
+;;; --------------------------------------------------------------------------
+cci_start_thread:
+	pushad
+	cmp	dword [edi + VIRTUAL_CDROM_EXTENSION.cci_thread_ok],byte 0
+	jne	short .done
+	mov	esi,ecx
+	push	eax			; thread handle goes here
+	mov	ebx,esp
+	call	.pc
+.pc:	pop	eax
+	add	eax,cci_thread - .pc	; start routine (code is not at a fixed place)
+	push	byte 0			; DebuggerThread
+	push	esi			; StartContext = our device object
+	push	eax			; StartRoutine
+	push	byte 0			; ThreadId
+	push	ebx			; ThreadHandle
+	VCALL	PsCreateSystemThread_1
+	CCILOG	thrd, eax, dword [ebx]
+	test	eax,eax
+	jl	short .fail
+	push	dword [ebx]		; the handle is not needed
+	VCALL	NtClose_1
+	mov	dword [edi + VIRTUAL_CDROM_EXTENSION.cci_thread_ok],1
+.fail:	pop	eax
+.done:	popad
+	ret
+
+
+;;; --------------------------------------------------------------------------
+;;; cci_thread: the CCI thread (U23). Takes the queued read IRPs one by one,
+;;; reads and decodes them (cci_read, here at PASSIVE_LEVEL) and completes
+;;; them, like the DVD drive does. Never ends.
+;;;	[esp+4] = our device object
+;;; --------------------------------------------------------------------------
+cci_thread:
+	mov	esi,[esp+4]
+	;; above the game threads (they are 15 at most), like a DVD drive
+	mov	eax,[fs:28h]		; current thread (KPCR.PrcbData.CurrentThread)
+	push	byte 16			; LOW_REALTIME_PRIORITY
+	push	eax
+	VCALL	KeSetPriorityThread_1
+
+.wait:	mov	edx,[esi + DEVICE_OBJECT.DeviceExtension]
+	lea	eax,[edx + VIRTUAL_CDROM_EXTENSION.cci_work_event]
+	xor	ecx,ecx
+	push	ecx			; Timeout
+	push	ecx			; Alertable
+	push	ecx			; WaitMode
+	push	ecx			; WaitReason
+	push	eax
+	VCALL	KeWaitForSingleObject_1
+
+.next:	mov	edx,[esi + DEVICE_OBJECT.DeviceExtension]
+	pushfd
+	cli
+	mov	edi,[edx + VIRTUAL_CDROM_EXTENSION.cci_q_head]
+	test	edi,edi
+	jz	short .empty
+	mov	eax,[edi + IRP.Tail + IRP_TAIL_OVERLAY.DriverContext+4]
+	mov	[edx + VIRTUAL_CDROM_EXTENSION.cci_q_head],eax
+	test	eax,eax
+	jnz	short .got
+	mov	[edx + VIRTUAL_CDROM_EXTENSION.cci_q_tail],eax
+.got:	popfd
+
+	push	edi
+	push	esi
+	call	cci_read		; read and decode (status in eax)
+	CCILOG	ccird, eax, dword [edi + IRP.IoStatus + IO_STATUS_BLOCK.Information]
+	mov	[edi + IRP.IoStatus + IO_STATUS_BLOCK.Status],eax
+	mov	dl,0
+	mov	ecx,edi
+	VCALL	IofCompleteRequest_1
+	mov	ecx,esi
+	call	cdrom_image_decrease_user_count
+	jmp	short .next
+
+.empty:	popfd
+	jmp	short .wait
+
+
+;;; --------------------------------------------------------------------------
 ;;; cci_free_buf: frees the CCI buffer
 ;;;	eax = VIRTUAL_CDROM_EXTENSION (ebx/esi/edi/ebp preserved)
 ;;; --------------------------------------------------------------------------
@@ -730,4 +816,5 @@ cci_msgs:
 .s5	db '   paso 5: datos leidos (direccion, 0 = error)',0
 .s6	db '   paso 6: lote descomprimido (sector siguiente)',0
 .sd	db '   destino calculado (direccion, IRP.UserBuffer)',0
+.thrd	db 'cci: hilo CCI creado (status, handle)',0
 %endif

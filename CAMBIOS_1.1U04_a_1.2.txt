@@ -8,6 +8,7 @@
           ->  1.2 U19 (nkpatcher.ini, parches de juegos, IGR, Macrovision, flicker)
           ->  1.2 U20 (BIOSCHECK)  ->  1.2 U21 (un solo ernie.asm, ini con NKPConfig)
           ->  1.2 U22 (nkpatcher.ini hasta 8 KB)
+          ->  1.2 U23 (lecturas CCI en un hilo propio)
  Desde la 1.2 cada cambio sube el numero: U01, U02...
  Se compila con NASM 0.98 (make_nkp12.bat): todos los saltos hacia delante
  llevan short/near explicito cuando hace falta.
@@ -134,6 +135,10 @@
      desactivado y las interrupciones cortadas solo durante esa escritura;
    - unos 38 KB de pool mientras hay un CCI montado (se liberan al
      desmontar);
+   - (1.2 U23) las lecturas CCI las hace un hilo propio (prioridad 16):
+     la peticion se pone en cola y vuelve como pendiente sin esperar, asi
+     funciona aunque llegue a IRQL 2 (Frogger - Ancient Shadow se congelaba
+     en Press Start);
    - probado: Smashing Drive (USA).cci arranca en v1.6 con BIOS original.
  * CCI_DEBUG_LOG (solo pruebas, comentado, necesita CCI_SUPPORT): escribe
    en E:\NKP12\cci_log.txt el montaje, la cabecera CCI, las IOCTL, las
@@ -236,7 +241,7 @@
 -----------------------------------------------------------------------------
  5. VERSION, NOMBRES Y CREDITOS
 -----------------------------------------------------------------------------
- * Titulo del XBE: NKP-V12_U22 (antes U21, U20, U19, U18, U17, U16, U15, U14, U13, U12, U11, U10, U09, U08, U07, U06, U05, U04, U03, U02, U01, U00, NKP-V11_U05, U05B, U05C).
+ * Titulo del XBE: NKP-V12_U23 (antes U22, U21, U20, U19, U18, U17, U16, U15, U14, U13, U12, U11, U10, U09, U08, U07, U06, U05, U04, U03, U02, U01, U00, NKP-V11_U05, U05B, U05C).
  * make_nkp12.bat / make_nkp12_with_listing.bat (list_nkp12.txt).
  * Carpeta de ficheros en la Xbox: E:\NKP12\ (nkpatcher.ini y cci_log.txt).
  * Creditos en las cabeceras de los .asm, config.inc, readme.txt y en el

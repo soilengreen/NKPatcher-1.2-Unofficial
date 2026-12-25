@@ -101,7 +101,7 @@
 ;;;---------------------------------------------------------------------------
 %define DASHBOARD_PATH	DRIVE_E,'dashboards\unleashx\default.xbe'
 %define DB_PATH2 	DRIVE_E,'dashboards\evox\default.xbe'
-%define DB_PATH3 	DRIVE_E,'apps\nkpconfig\default.xbe'
+%define DB_PATH3 	DRIVE_F,'dashboard\default.xbe'
 ;;;---------------------------------------------------------------------------
 ;;;   Dashboard path for tray OPEN dash when using dual boot
 ;;;---------------------------------------------------------------------------
@@ -110,13 +110,13 @@
 ;;;
 %define OPEN_PATH      	DRIVE_E,'dashboards\evox\default.xbe'
 %define OPEN_PATH2     	DRIVE_E,'dashboards\unleashx\default.xbe'
-%define OPEN_PATH3     	DRIVE_E,'apps\nkpconfig\default.xbe'
+%define OPEN_PATH3     	DRIVE_F,'dashboard\default.xbe'
 ;;;---------------------------------------------------------------------------
 ;;;   rescue dash paths (tried in this order if no dash above is found)
 ;;;---------------------------------------------------------------------------
 %define RESCUE_DASH1	DRIVE_C_REAL,'rescuedash\default.xbe'
 %define RESCUE_DASH2	DRIVE_C,'rescuedash\default.xbe'
-%define RESCUE_DASH3	DRIVE_E,'apps\nkpconfig\default.xbe'
+%define RESCUE_DASH3	DRIVE_E,'rescuedash\default.xbe'
 ;;;---------------------------------------------------------------------------
 ;;;   NKP12 files: folder (NKP12_DIR, must end with \) + file names
 ;;;

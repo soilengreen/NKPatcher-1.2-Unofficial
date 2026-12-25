@@ -187,6 +187,13 @@ installcdromimagedrv:
 	set_exp_entry TUNE_CALL, cdrom_image_decrease_user_count, KeSetEvent, 1
 %ifdef CCI_SUPPORT
 	set_exp_entry TUNE_CALL, cdrom_image_create_virtual, KeInitializeEvent, 3
+	set_exp_entry TUNE_CALL, cdrom_image_create_virtual, KeInitializeEvent, 4
+	set_exp_entry TUNE_CALL, cdrom_image_read, KeSetEvent, 1
+	set_exp_entry TUNE_CALL, cci_start_thread, PsCreateSystemThread, 1
+	set_exp_entry TUNE_CALL, cci_start_thread, NtClose, 1
+	set_exp_entry TUNE_CALL, cci_thread, KeSetPriorityThread, 1
+	set_exp_entry TUNE_CALL, cci_thread, KeWaitForSingleObject, 1
+	set_exp_entry TUNE_CALL, cci_thread, IofCompleteRequest, 1
 	set_exp_entry TUNE_CALL, cci_aread, NtReadFile, 1
 	set_exp_entry TUNE_CALL, cci_probe, ExAllocatePool, 1
 	set_exp_entry TUNE_CALL, cci_probe, NtCreateFile, 1
@@ -302,6 +309,16 @@ cdrom_image_create_virtual:
 	push	byte SynchronizationEvent
 	push	eax
 	VCALL	KeInitializeEvent_3
+	mov	edx,[esi + DEVICE_OBJECT.DeviceExtension]
+	xor	eax,eax
+	mov	[edx + VIRTUAL_CDROM_EXTENSION.cci_q_head],eax
+	mov	[edx + VIRTUAL_CDROM_EXTENSION.cci_q_tail],eax
+	mov	[edx + VIRTUAL_CDROM_EXTENSION.cci_thread_ok],eax
+	lea	eax,[edx + VIRTUAL_CDROM_EXTENSION.cci_work_event]
+	push	byte 0
+	push	byte SynchronizationEvent
+	push	eax
+	VCALL	KeInitializeEvent_4
 %endif
 
 
@@ -569,6 +586,34 @@ cdrom_image_read:
 	mov	eax,[ebx + DEVICE_OBJECT.DeviceExtension]
 	test	byte [eax + VIRTUAL_CDROM_EXTENSION.flags],byte VIRTCD_CCI
 	jz	short .notcci
+	;; U23: the read is done by the CCI thread. Here nothing waits (this
+	;; can be called at DISPATCH_LEVEL, e.g. by audio streaming): the IRP
+	;; is queued, the thread is woken and STATUS_PENDING is returned.
+	;; The thread completes the IRP and drops the user count.
+	cmp	dword [eax + VIRTUAL_CDROM_EXTENSION.cci_thread_ok],byte 0
+	je	short .ccisync
+	or	byte [esi + IO_STACK_LOCATION.Control],SL_PENDING_RETURNED
+	and	dword [edi + IRP.Tail + IRP_TAIL_OVERLAY.DriverContext+4],byte 0
+	pushfd
+	cli				; queue: interrupts off (one CPU)
+	mov	edx,[eax + VIRTUAL_CDROM_EXTENSION.cci_q_tail]
+	test	edx,edx
+	jz	short .qempty
+	mov	[edx + IRP.Tail + IRP_TAIL_OVERLAY.DriverContext+4],edi
+	jmp	short .qlast
+.qempty:
+	mov	[eax + VIRTUAL_CDROM_EXTENSION.cci_q_head],edi
+.qlast:	mov	[eax + VIRTUAL_CDROM_EXTENSION.cci_q_tail],edi
+	popfd
+	add	eax,VIRTUAL_CDROM_EXTENSION.cci_work_event
+	push	byte 0
+	push	byte 0
+	push	eax
+	VCALL	KeSetEvent_1
+	mov	eax,STATUS_PENDING
+	jmp	near .exit
+
+.ccisync:				; no thread: as before (synchronous)
 	push	edi
 	push	ebx
 	call	cci_read		; CCI: read and decode it here
@@ -1385,6 +1430,7 @@ attach_virtual_disc:
 	jne	near .err		; ISO and CCI mixed
 	or	byte [edi + VIRTUAL_CDROM_EXTENSION.flags],byte VIRTCD_CCI
 	and	byte [ecx + DEVICE_OBJECT.Flags],byte ~40h
+	call	cci_start_thread	; U23: reads are done by a thread
 	jmp	short .noscattergather
 .iso_mode:
 %endif
