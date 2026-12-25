@@ -7,6 +7,7 @@
           ->  1.2 U01 (config.cfg)  ->  1.2 U02 (dual boot en config.cfg)
           ->  1.2 U19 (nkpatcher.ini, parches de juegos, IGR, Macrovision, flicker)
           ->  1.2 U20 (BIOSCHECK)  ->  1.2 U21 (un solo ernie.asm, ini con NKPConfig)
+          ->  1.2 U22 (nkpatcher.ini hasta 8 KB)
  Desde la 1.2 cada cambio sube el numero: U01, U02...
  Se compila con NASM 0.98 (make_nkp12.bat): todos los saltos hacia delante
  llevan short/near explicito cuando hace falta.
@@ -78,6 +79,8 @@
    config.inc. DASH y DASH_DUALBOOT tambien valen con BIOS no original.
    (1.2 U21) El fichero ya no va en el pack: lo genera NKPConfig, completo
    y comentado. Sin el fichero vale todo lo de config.inc.
+   (1.2 U22) Se leen hasta 8192 bytes del fichero (antes 2048, y con el
+   fichero de NKPConfig se perdian DASH, DUALBOOT y los IGR).
  * (1.2 U01) FAN: 20 % (valor 10) valido; AUTO / FAN_SPEED 0 deja el
    ventilador en automatico, tambien despues del IGR.
  * RESCUE_DASH3: tercer dash de rescate.
@@ -233,7 +236,7 @@
 -----------------------------------------------------------------------------
  5. VERSION, NOMBRES Y CREDITOS
 -----------------------------------------------------------------------------
- * Titulo del XBE: NKP-V12_U21 (antes U20, U19, U18, U17, U16, U15, U14, U13, U12, U11, U10, U09, U08, U07, U06, U05, U04, U03, U02, U01, U00, NKP-V11_U05, U05B, U05C).
+ * Titulo del XBE: NKP-V12_U22 (antes U21, U20, U19, U18, U17, U16, U15, U14, U13, U12, U11, U10, U09, U08, U07, U06, U05, U04, U03, U02, U01, U00, NKP-V11_U05, U05B, U05C).
  * make_nkp12.bat / make_nkp12_with_listing.bat (list_nkp12.txt).
  * Carpeta de ficheros en la Xbox: E:\NKP12\ (nkpatcher.ini y cci_log.txt).
  * Creditos en las cabeceras de los .asm, config.inc, readme.txt y en el

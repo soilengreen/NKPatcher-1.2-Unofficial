@@ -1,5 +1,5 @@
 --------------------
-NKPatcher 1.2 - U21
+NKPatcher 1.2 - U22
   soilengreen and Claude (Anthropic) 2026
   (basado en NKPatcher 11 Unofficial, version recortada U05)
   Todos los cambios desde la 11 U04, ordenados: CAMBIOS_1.1U04_a_1.2.txt
@@ -32,6 +32,18 @@ CREDITS
 
  If any credit is missing or wrong, please accept my apologies and let me
  know so I can correct it.
+--------------------
+Version 1.2 U22
+
+ * ARREGLO: nkpatcher.ini se leia solo hasta 2048 bytes (CFG_BUF_SIZE). El
+   fichero que escribe NKPConfig (hasta la 2.16) ocupa unos 3,2 KB, asi que
+   DASH, DUALBOOT, LED_DUALBOOT, DASH_DUALBOOT e IGR_* se ignoraban y
+   arrancaba el dash de config.inc. Ahora se leen hasta 8192 bytes.
+   Comprobado en emulador con el nkpatcher.ini real (DASH = XBMC4Gamers), con
+   el de NKPConfig 2.17 y con uno de casi 8 KB con DASH al final.
+   NKPConfig 2.17 ademas pone todos los ajustes al principio del fichero.
+ * Titulo del XBE NKP-V12_U22.
+
 --------------------
 Version 1.2 U21
 

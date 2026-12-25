@@ -39,7 +39,7 @@
 ;;; NASM 0.98: every forward conditional jump has short/near.
 ;;;
 
-CFG_BUF_SIZE	equ 2048		; bytes read from nkpatcher.ini
+CFG_BUF_SIZE	equ 8192		; bytes read from nkpatcher.ini (U22: was 2048)
 CFG_VAL_SIZE	equ 128			; longest value
 CFG_DASH_MAX	equ 128			; size of DB1 / DB4
 
