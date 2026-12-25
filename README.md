@@ -33,6 +33,81 @@ CREDITS
  If any credit is missing or wrong, please accept my apologies and let me
  know so I can correct it.
 --------------------
+Version 1.2 U23
+
+ * ARREGLO CCI: las lecturas de un disco CCI las hace ahora un hilo propio
+   (cci_thread, prioridad 16, por encima de los hilos del juego), como un
+   lector de DVD: la peticion solo se pone en cola y se devuelve "pendiente"
+   al momento, sin esperar nada. Antes se leia y descomprimia en el momento,
+   esperando al bloqueo y al disco duro, y eso no se puede hacer si la
+   peticion llega a IRQL 2 (DPC), como hace el streaming de musica de
+   Frogger - Ancient Shadow: se congelaba en "Press Start". Con ISO no
+   pasaba porque la peticion se pasa al disco duro sin esperar.
+   El registro de depuracion (U23D) mostraba la ultima lectura (cabecera de
+   sound\st_title.rws) terminada bien y despues ya nada.
+ * El hilo se crea al montar el primer CCI (cci_start_thread). Si no se
+   pudiera crear, las lecturas siguen como antes (sincronas).
+ * Comprobado en emulador: las pruebas de siempre (CCI de 1 y 2 trozos, ISO,
+   mezcla, cabecera rota, datos corruptos) y con el CCI de Frogger: 280
+   lecturas comparadas con el descompresor de referencia, cola de varias
+   lecturas completadas en orden, ninguna espera dentro de la peticion.
+ * Las ISO no cambian.
+ * Titulo del XBE NKP-V12_U23.
+
+--------------------
+Version 1.2 U22
+
+ * ARREGLO: nkpatcher.ini se leia solo hasta 2048 bytes (CFG_BUF_SIZE). El
+   fichero que escribe NKPConfig (hasta la 2.16) ocupa unos 3,2 KB, asi que
+   DASH, DUALBOOT, LED_DUALBOOT, DASH_DUALBOOT e IGR_* se ignoraban y
+   arrancaba el dash de config.inc. Ahora se leen hasta 8192 bytes.
+   Comprobado en emulador con el nkpatcher.ini real (DASH = XBMC4Gamers), con
+   el de NKPConfig 2.17 y con uno de casi 8 KB con DASH al final.
+   NKPConfig 2.17 ademas pone todos los ajustes al principio del fichero.
+ * Titulo del XBE NKP-V12_U22.
+
+--------------------
+Version 1.2 U21
+
+ * nkpatcher.ini ya no va en el pack: se genera con NKPConfig (2.0 o
+   posterior), que lo escribe completo y comentado en E:\NKP12\ al
+   guardar. Sin ese fichero NKPatcher arranca con lo de config.inc.
+ * Un solo ernie.asm (se compila con make_ernie.bat o
+   make_ernie_with_listing.bat). Quitados ernie_2026.asm,
+   make_ernie_2026_with_listing.bat y el ernie.xtf compilado.
+     Reloj: fecha minima 16/12/2026, maxima 31/12/2099.
+     Lista (se lanza el primero que exista; si no hay ninguno, el
+     primero igualmente):
+       C:\bioses\default.xbe
+       C:\default.xbe
+       E:\bios\default.xbe
+ * config.inc: DB_PATH3 y OPEN_PATH3 = F:\dashboard\default.xbe,
+   RESCUE_DASH3 = E:\rescuedash\default.xbe.
+ * Quitados del pack la carpeta .git y list_nkp12.txt (se genera al
+   compilar con listado).
+ * Titulo del XBE NKP-V12_U21.
+
+--------------------
+Version 1.2 U20
+
+ * NUEVO: opcion BIOSCHECK en nkpatcher.ini (y BIOS_CHECK en config.inc,
+   valor por defecto 1).
+     1 = comprobar que la BIOS es original de Microsoft (como hasta ahora):
+         con una BIOS hackeada no se parchea nada y solo se lanza el dash.
+     0 = no comprobarla: la BIOS se da por original y se parchea siempre.
+         OJO: con una BIOS hackeada la consola no arrancara; se vuelve a
+         poner 1 por FTP o desde un dash de rescate.
+   Se lee antes de la comprobacion (nkpatcher.ini se lee siempre antes).
+   Si falta la linea o el valor no es 0 / 1, vale BIOS_CHECK.
+   Comprobado en emulador: sin fichero, 0, 1, 2 (no valido) y el
+   nkpatcher.ini de ejemplo.
+ * nkpatcher.ini: en VIDEO y FLICKER, "do not touch it" pasa a "default"
+   (igual que en NKPConfig).
+ * Quitados del pack fan.bin, led.bin y video.bin: desde la U01 no se usan
+   (todo va en nkpatcher.ini).
+ * Titulo del XBE NKP-V12_U20.
+
+--------------------
 Version 1.2 U19
 
  * CORREGIDO: con VIDEO = 1 (480p) la consola entraba en un bucle de
