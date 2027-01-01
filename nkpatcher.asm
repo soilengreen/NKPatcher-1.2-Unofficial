@@ -2,7 +2,7 @@
 ;;; nkpatcher.asm
 ;;;
 ;;; Copyright 2004 rmenhal
-;;; NKPatcher 1.2 - modified by soilengreen and Claude (Anthropic) 2026
+;;; NKPatcher 1.2 - modified by soilengreen and Claude (Anthropic) 2026-2027
 ;;;
 ;;; Licensed under GNU General Public License version 2. See the file COPYING
 ;;; for details.
@@ -1552,6 +1552,14 @@ patchflickerfilter:
 %define USEDSPACE_EXPD_5713	USEDSPACE_EXPD_USUAL
 %define USEDSPACE_EXPD_5838	USEDSPACE_EXPD_5713
 
+
+;;; 1.2 U35: the expansion of the kernel must fit in 2 pages (8 KB), as in
+;;; the original NKPatcher: something of the system writes into the 3rd
+;;; page (physical 3F000h with the kernels 5101 and 5838) and breaks what
+;;; is there.
+%if USEDSPACE_EXPD_USUAL > 2000h
+	%error expansion of the kernel over 2 pages (8 KB) !
+%endif
 
 %macro	CHECK_SPACE 2
 %if USEDSPACE_%1_%2 > (SPACE_%1_%2_END - SPACE_%1_%2_START)

@@ -1,7 +1,7 @@
 ;;;
 ;;; gamepatch.asm - small patches applied in memory to some games
 ;;;
-;;; NKPatcher 1.2 - soilengreen and Claude (Anthropic) 2026
+;;; NKPatcher 1.2 - soilengreen and Claude (Anthropic) 2026-2027
 ;;;
 ;;; Installed when GAME_PATCHES is defined (U06: with any VIDEO value).
 ;;; Version U04: games marked GPF_NOFORCE are not forced.
@@ -118,13 +118,18 @@ installgamepatch:
 	setcalljmptarget eax, patchgame, patchgame.var_jback, edi
 
 	;; the "current mode" of the kernel, in AvSetDisplayMode
+	;; U35: shr eax,3 / cmp [x],reg with any register (5101: ebx,
+	;; 39 1D; 5838: ecx, 39 0D). Before only ebx: on 5838 it was not
+	;; found and GPF_FULLMODE did nothing.
 	mov	esi,[ebx+edx+KERNEL_EXPORTS.AvSetDisplayMode]
 	add	esi,80010000h
 	add	esi,edx
 	mov	ecx,100h
-.scan:	cmp	dword [esi],3903E8C1h	; shr eax,3 / cmp [x],ebx
+.scan:	cmp	dword [esi],3903E8C1h	; shr eax,3 / cmp [x],reg
 	jne	short .nxt
-	cmp	byte [esi+4],1Dh
+	mov	al,[esi+4]
+	and	al,0C7h
+	cmp	al,05h			; ModRM: [disp32], any register
 	jne	short .nxt
 	mov	eax,[esi+5]
 	mov	[gp_avcur],eax		; (copied with patchgame below)

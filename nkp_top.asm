@@ -3,7 +3,7 @@
 ; 
 ;----------------------------------------
 ;	new NKP startup by XMAN954
-;	NKPatcher 1.2 - modified by soilengreen and Claude (Anthropic) 2026
+;	NKPatcher 1.2 - modified by soilengreen and Claude (Anthropic) 2026-2027
 ;----------------------------------------
 ;%define	DEBUG_ON
 %macro	DBG_LED 1
@@ -735,7 +735,7 @@ write_debug_file:
 	db	' Copyright 2004 rmenhal '
 	db      ' http://forums.xbox-scene.com '
 	db	' modified by Xman954   '
-	db	' NKPatcher 1.2 by soilengreen & Claude 2026 '
+	db	' NKPatcher 1.2 by soilengreen & Claude 2026-2027 '
 	db	' IGR config: Team Cerbios '
 ;-----------------------------------------
 %define	TV0	0

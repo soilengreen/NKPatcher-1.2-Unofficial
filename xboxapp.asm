@@ -2,7 +2,7 @@
 ;;; xboxapp.asm
 ;;;
 ;;; Copyright 2004 rmenhal
-;;; NKPatcher 1.2 - modified by soilengreen and Claude (Anthropic) 2026
+;;; NKPatcher 1.2 - modified by soilengreen and Claude (Anthropic) 2026-2027
 ;;;
 ;;; Licensed under GNU General Public License version 2. See the file COPYING
 ;;; for details.

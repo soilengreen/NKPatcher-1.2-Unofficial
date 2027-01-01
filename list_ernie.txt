@@ -1,0 +1,307 @@
+     1                                  ;;;
+     2                                  ;;; Compile:	nasm -o ernie.xtf ernie.asm
+     3                                  ;;;
+     4                                  ;;; Original exploit (UDE / UDE2 / UXE / ndure) by rmenhal.
+     5                                  ;;; NKPatcher 1.2 - modified by soilengreen and Claude (Anthropic) 2026-2027: clock dates updated,
+     6                                  ;;;   tries 3 xbe paths in order (first one found is launched)
+     7                                  ;;;
+     8                                  
+     9                                  		BITS 32
+    10                                  
+    11                                  
+    12                                  header:	
+    13 00000000 58544630                		db 'XTF0'
+    14 00000004 20000000                		dd 32
+    15 00000008 58626F7820426F6F6B      		db 'Xbox Book'
+    16 00000011 00<rept>                		times 32-9 db 0
+    17 00000028 EB0E                    .data1len:	jmp short shellcode
+    18 0000002A 1000                    		dw 10h
+    19 0000002C 00000000                		dd 0
+    20 00000030 01000000                .data2num:	dd 1		; Can be tuned (to fill memory holes) in case of
+    21                                  	                        ; exploit instability
+    22 00000034 00000000                		dd 0
+    23                                  
+    24                                  
+    25                                  shellcode:
+    26 00000038 E9ED000000              	jmp	near start
+    27                                  	
+    28                                  
+    29 0000003D 00<rept>                		align 4, db 0
+    30                                  
+    31                                  kexports:	
+    32 00000040 31000000                HalReturnToFirmware		dd 49
+    33                                  ; HalWriteSMBusValue		dd 50
+    34 00000044 A4000000                LaunchDataPage			dd 164
+    35 00000048 A5000000                MmAllocateContiguousMemory	dd 165
+    36 0000004C B2000000                MmPersistContiguousMemory	dd 178
+    37 00000050 63010000                XePublicKeyData			dd 355
+    38 00000054 80000000                KeQuerySystemTime		dd 128
+    39 00000058 E4000000                NtSetSystemTime			dd 228
+    40 0000005C 30010000                RtlTimeFieldsToTime		dd 304
+    41 00000060 CA000000                NtOpenFile			dd 202
+    42 00000064 BB000000                NtClose				dd 187
+    43 00000068 00000000                				dd 0
+    44                                  
+    45                                  
+    46 0000006C EB07                    mintimefields	dw 2027		; Year
+    47 0000006E 0100                    		dw 1		; Month
+    48 00000070 0200                    		dw 1+1		; Day
+    49 00000072 0000                    		dw 0		; Hour
+    50 00000074 0000                    		dw 0		; Minute
+    51 00000076 0000                    		dw 0		; Second
+    52 00000078 0000                    		dw 0		; Milliseconds
+    53 0000007A 0000                    		dw 0		; Weekday (ignored)
+    54                                  
+    55 0000007C F707                    maxtimefields	dw 2039		; Year
+    56 0000007E 0C00                    		dw 12		; Month
+    57 00000080 1F00                    		dw 31		; Day
+    58 00000082 0000                    		dw 0		; Hour
+    59 00000084 0000                    		dw 0		; Minute
+    60 00000086 0000                    		dw 0		; Second
+    61 00000088 0000                    		dw 0		; Milliseconds
+    62 0000008A 0000                    		dw 0		; Weekday (ignored)
+    63                                  
+    64                                  
+    65                                  ;;; xbe paths, tried in this order (folder;file). If none is found
+    66                                  ;;; the first one is launched anyway.
+    67 0000008C 5C4465766963655C48-     xbelist	db '\Device\Harddisk0\Partition2\xodash;bypass.xbe',0			; C:\bioses\default.xbe
+    68 00000095 6172646469736B305C-
+    69 0000009E 506172746974696F6E-
+    70 000000A7 325C786F646173683B-
+    71 000000B0 6279706173732E7862-
+    72 000000B9 6500               
+    73 000000BB 5C4465766963655C48-     	db '\Device\Harddisk0\Partition2\rescuedash;default.xbe',0				; C:\default.xbe
+    74 000000C4 6172646469736B305C-
+    75 000000CD 506172746974696F6E-
+    76 000000D6 325C72657363756564-
+    77 000000DF 6173683B6465666175-
+    78 000000E8 6C742E78626500     
+    79 000000EF 5C4465766963655C48-     	db '\Device\Harddisk0\Partition1\tdata\rescuedash;default.xbe',0			; E:\bios\default.xbe
+    80 000000F8 6172646469736B305C-
+    81 00000101 506172746974696F6E-
+    82 0000010A 315C74646174615C72-
+    83 00000113 657363756564617368-
+    84 0000011C 3B64656661756C742E-
+    85 00000125 78626500           
+    86 00000129 00                      	db 0			; end of list
+    87                                  
+    88                                  
+    89                                  
+    90                                  start:
+    91 0000012A E800000000              	call	base
+    92 0000012F 5D                      base:	pop	ebp
+    93                                  
+    94 00000130 FC                      	cld
+    95 00000131 BE00000180              	mov	esi,80010000h	; Kernel here
+    96                                  	
+    97 00000136 8B463C                  	mov	eax,[esi+3Ch]
+    98 00000139 8B5C0678                	mov	ebx,[esi+eax+78h]
+    99 0000013D 01F3                    	add	ebx,esi
+   100 0000013F 8B531C                  	mov	edx,[ebx+1Ch]
+   101 00000142 01F2                    	add	edx,esi
+   102 00000144 8DBD11FFFFFF            	lea	edi,[ebp+kexports-base]
+   103                                  getexports:	
+   104 0000014A 8B0F                    	mov	ecx,[edi]
+   105 0000014C E30F                    	jecxz	.done
+   106 0000014E 2B4B10                  	sub	ecx,[ebx+10h]
+   107 00000151 8B048A                  	mov	eax,[edx+4*ecx]
+   108 00000154 85C0                    	test	eax,eax
+   109 00000156 7402                    	jz	.empty
+   110 00000158 01F0                    	add	eax,esi
+   111 0000015A AB                      .empty:	stosd
+   112 0000015B EBED                    	jmp	getexports
+   113                                  .done:
+   114                                  
+   115                                  
+   116                                  ; blinkled:	
+   117                                  ; 	mov	edi,[ebp+HalWriteSMBusValue-base]
+   118                                  ; 	push	0A0h
+   119                                  ; 	push	byte 0
+   120                                  ; 	push	byte 8
+   121                                  ; 	push	byte 20h
+   122                                  ; 	call	edi
+   123                                  ; 	push	byte 1
+   124                                  ; 	push	byte 0
+   125                                  ; 	push	byte 7
+   126                                  ; 	push	byte 20h
+   127                                  ; 	call	edi
+   128                                  
+   129                                  
+   130                                  patchpublickey:	
+   131 0000015D 8B9D21FFFFFF            	mov	ebx,[ebp+XePublicKeyData-base]
+   132 00000163 85DB                    	test	ebx,ebx
+   133 00000165 7503                    	jnz	.chk
+   134                                  
+   135                                  .searchkey:	
+   136 00000167 89F3                    	mov	ebx,esi
+   137 00000169 46                      	inc	esi
+   138 0000016A 813B52534131            .chk:	cmp	dword [ebx],31415352h
+   139 00000170 75F5                    	jne	.searchkey
+   140 00000172 817B1001000100          	cmp	dword [ebx+10h],10001h
+   141 00000179 75EC                    	jne	.searchkey
+   142                                  
+   143                                  .searchkeyend:	
+   144 0000017B 43                      	inc	ebx
+   145 0000017C 813BBD1B4BA4            	cmp	dword [ebx],0A44B1BBDh
+   146 00000182 75F7                    	jne	.searchkeyend
+   147                                  
+   148 00000184 9C                      	pushf
+   149 00000185 FA                      	cli
+   150 00000186 0F20C1                  	mov	ecx,cr0
+   151 00000189 51                      	push	ecx
+   152 0000018A 81E1FFFFFEFF            	and	ecx,0FFFEFFFFh
+   153 00000190 0F22C1                  	mov	cr0,ecx
+   154                                  
+   155 00000193 8133D68BD72D            	xor	dword [ebx],2DD78BD6h
+   156                                  
+   157 00000199 59                      	pop	ecx
+   158 0000019A 0F22C1                  	mov	cr0,ecx
+   159 0000019D 9D                      	popf
+   160                                  
+   161                                  
+   162                                  clockcheck:
+   163 0000019E 31C0                    	xor	eax,eax
+   164 000001A0 50                      	push	eax
+   165 000001A1 50                      	push	eax
+   166 000001A2 89E3                    	mov	ebx,esp		; space for current time
+   167                                  
+   168 000001A4 50                      	push	eax
+   169 000001A5 50                      	push	eax
+   170 000001A6 89E6                    	mov	esi,esp		; space for minimum time
+   171                                  
+   172 000001A8 50                      	push	eax
+   173 000001A9 50                      	push	eax
+   174 000001AA 89E7                    	mov	edi,esp		; space for maximum time
+   175                                  
+   176 000001AC 53                      	push	ebx
+   177 000001AD FF9525FFFFFF            	call	dword [ebp+KeQuerySystemTime-base]
+   178                                  
+   179 000001B3 56                      	push	esi
+   180 000001B4 8D853DFFFFFF            	lea	eax,[ebp+mintimefields-base]
+   181 000001BA 50                      	push	eax
+   182 000001BB FF952DFFFFFF            	call	dword [ebp+RtlTimeFieldsToTime-base]
+   183 000001C1 85C0                    	test	eax,eax
+   184 000001C3 7433                    	jz	.bailout
+   185                                  
+   186 000001C5 8B03                    	mov	eax,[ebx]
+   187 000001C7 8B5304                  	mov	edx,[ebx+4]
+   188 000001CA 2B06                    	sub	eax,[esi]
+   189 000001CC 1B5604                  	sbb	edx,[esi+4]
+   190 000001CF 721E                    	jc	.setclock
+   191                                  
+   192 000001D1 57                      	push	edi
+   193 000001D2 8D854DFFFFFF            	lea	eax,[ebp+maxtimefields-base]
+   194 000001D8 50                      	push	eax
+   195 000001D9 FF952DFFFFFF            	call	dword [ebp+RtlTimeFieldsToTime-base]
+   196 000001DF 85C0                    	test	eax,eax
+   197 000001E1 7415                    	jz	.bailout
+   198                                  	
+   199 000001E3 8B03                    	mov	eax,[ebx]
+   200 000001E5 8B5304                  	mov	edx,[ebx+4]
+   201 000001E8 2B07                    	sub	eax,[edi]
+   202 000001EA 1B5704                  	sbb	edx,[edi+4]
+   203 000001ED 7209                    	jc	.clockok
+   204                                  
+   205                                  .setclock:
+   206 000001EF 6A00                    	push	byte 0
+   207 000001F1 56                      	push	esi
+   208 000001F2 FF9529FFFFFF            	call	dword [ebp+NtSetSystemTime-base]
+   209                                  
+   210                                  .clockok:	
+   211                                  .bailout:	
+   212 000001F8 83C418                  	add	esp,byte 8+8+8
+   213                                  	
+   214                                  	
+   215                                  findxbe:
+   216 000001FB 8DB55DFFFFFF            	lea	esi,[ebp+xbelist-base]
+   217 00000201 803E00                  .next:	cmp	byte [esi],0
+   218 00000204 0F8465000000            	je	near .none		; end of list, none found
+   219 0000020A 81EC00010000            	sub	esp,100h		; path buffer
+   220 00000210 89E7                    	mov	edi,esp
+   221 00000212 56                      	push	esi
+   222 00000213 31C9                    	xor	ecx,ecx
+   223 00000215 AC                      .copy:	lodsb				; copy path, ';' -> '\'
+   224 00000216 3C3B                    	cmp	al,';'
+   225 00000218 7502                    	jne	short .store
+   226 0000021A B05C                    	mov	al,'\'
+   227 0000021C AA                      .store:	stosb
+   228 0000021D 41                      	inc	ecx
+   229 0000021E 84C0                    	test	al,al
+   230 00000220 75F3                    	jnz	short .copy
+   231 00000222 49                      	dec	ecx			; length without the 0
+   232 00000223 5E                      	pop	esi
+   233 00000224 89E2                    	mov	edx,esp
+   234 00000226 89C8                    	mov	eax,ecx
+   235 00000228 C1E010                  	shl	eax,16
+   236 0000022B 09C8                    	or	eax,ecx
+   237 0000022D 52                      	push	edx			; OBJECT_STRING.Buffer
+   238 0000022E 50                      	push	eax			; OBJECT_STRING.Length / MaximumLength
+   239 0000022F 89E0                    	mov	eax,esp
+   240 00000231 6A40                    	push	byte 40h		; OBJECT_ATTRIBUTES.Attributes (case insensitive)
+   241 00000233 50                      	push	eax			; OBJECT_ATTRIBUTES.ObjectName
+   242 00000234 6A00                    	push	byte 0			; OBJECT_ATTRIBUTES.RootDirectory
+   243 00000236 89E2                    	mov	edx,esp
+   244 00000238 6A00                    	push	byte 0			; IO_STATUS_BLOCK
+   245 0000023A 6A00                    	push	byte 0
+   246 0000023C 89E0                    	mov	eax,esp
+   247 0000023E 6A00                    	push	byte 0			; file handle
+   248 00000240 89E3                    	mov	ebx,esp
+   249 00000242 6A60                    	push	byte 60h		; FILE_SYNCHRONOUS_IO_NONALERT | FILE_NON_DIRECTORY_FILE
+   250 00000244 6A07                    	push	byte 7			; share read/write/delete
+   251 00000246 50                      	push	eax			; IoStatusBlock
+   252 00000247 52                      	push	edx			; ObjectAttributes
+   253 00000248 6880001000              	push	dword 100080h		; SYNCHRONIZE | FILE_READ_ATTRIBUTES
+   254 0000024D 53                      	push	ebx			; FileHandle
+   255 0000024E FF9531FFFFFF            	call	dword [ebp+NtOpenFile-base]
+   256 00000254 59                      	pop	ecx			; file handle
+   257 00000255 81C41C010000            	add	esp,8+12+8+100h		; iosb, attributes, string, buffer
+   258 0000025B 85C0                    	test	eax,eax
+   259 0000025D 7C09                    	jl	short .notfound
+   260 0000025F 51                      	push	ecx
+   261 00000260 FF9535FFFFFF            	call	dword [ebp+NtClose-base]
+   262 00000266 EB0D                    	jmp	short .found
+   263                                  .notfound:
+   264 00000268 AC                      	lodsb				; skip this path
+   265 00000269 84C0                    	test	al,al
+   266 0000026B 75FB                    	jnz	short .notfound
+   267 0000026D EB92                    	jmp	short .next
+   268 0000026F 8DB55DFFFFFF            .none:	lea	esi,[ebp+xbelist-base]	; launch the first one anyway
+   269 00000275 56                      .found:	push	esi			; path to launch
+   270                                  
+   271                                  
+   272                                  launchxbe:	
+   273 00000276 8BB515FFFFFF            	mov	esi,[ebp+LaunchDataPage-base]
+   274 0000027C BF00100000              	mov	edi,1000h
+   275 00000281 8B1E                    	mov	ebx,[esi]
+   276 00000283 85DB                    	test	ebx,ebx
+   277 00000285 750B                    	jnz	.memok
+   278                                  
+   279 00000287 57                      	push	edi
+   280 00000288 FF9519FFFFFF            	call	dword [ebp+MmAllocateContiguousMemory-base]
+   281 0000028E 89C3                    	mov	ebx,eax
+   282 00000290 8906                    	mov	[esi],eax
+   283                                  .memok:	
+   284                                  
+   285 00000292 6A01                    	push	byte 1
+   286 00000294 57                      	push	edi
+   287 00000295 53                      	push	ebx
+   288 00000296 FF951DFFFFFF            	call	dword [ebp+MmPersistContiguousMemory-base]
+   289                                  
+   290 0000029C 89DF                    	mov	edi,ebx
+   291 0000029E 31C0                    	xor	eax,eax
+   292 000002A0 B900040000              	mov	ecx,400h
+   293 000002A5 F3AB                    	rep	stosd
+   294                                  
+   295 000002A7 830BFF                  	or	dword [ebx],byte -1
+   296 000002AA 894304                  	mov	[ebx+4],eax
+   297                                  
+   298 000002AD 8D7B08                  	lea	edi,[ebx+8]
+   299 000002B0 5E                      	pop	esi			; path found by findxbe
+   300 000002B1 AC                      .cpy:	lodsb
+   301 000002B2 AA                      	stosb
+   302 000002B3 84C0                    	test	al,al
+   303 000002B5 75FA                    	jnz	short .cpy
+   304                                  
+   305 000002B7 6A02                    	push	byte 2
+   306 000002B9 FF9511FFFFFF            	call	dword [ebp+HalReturnToFirmware-base]
+   307 000002BF EBFE                    .inf:	jmp	short .inf

@@ -2,7 +2,7 @@
 %define CONFIG_INC
 ;;; --------------------------------
 ;;; Configuration file for NKPatcher 1.2
-;;; NKPatcher 1.2 - soilengreen and Claude (Anthropic) 2026
+;;; NKPatcher 1.2 - soilengreen and Claude (Anthropic) 2026-2027
 ;;; --------------------------------
 ;;;---------------------------------------------------------------------------
 ;;;
@@ -151,9 +151,9 @@
 ;;;   comment CLOCK_MIN to disable it
 ;;;---------------------------------------------------------------------------
 %define CLOCK_MIN
-%define CLOCK_MIN_YEAR	2026
-%define CLOCK_MIN_MONTH	12
-%define CLOCK_MIN_DAY	15
+%define CLOCK_MIN_YEAR	2027
+%define CLOCK_MIN_MONTH	1
+%define CLOCK_MIN_DAY	1
 ;;;---------------------------------------------------------------------------
 ;;; VIDEO patches: 
 ;;; 
@@ -172,8 +172,9 @@
 ;;;           only if 480p video support is enabled in the dashboard (read
 ;;;           from the EEPROM at boot). nkpatcher.ini: VIDEO = 3.
 ;;;
-;;; Default (1.2 U34): VIDEO_FORCE_PROGRESSIVE + VIDEO_AUTO = "480p auto"
-;;; (nkpatcher.ini VIDEO = 3), the same default as NKPConfig 2.22.
+;;; 1.2 U35: "480p auto" by default (VIDEO_FORCE_PROGRESSIVE + VIDEO_AUTO,
+;;; nkpatcher.ini VIDEO = 3), the same default as NKPConfig 2.22. For
+;;; VIDEO = 0 (default) comment out both.
 
 ;%define VIDEO_FORCE_RGB
 %define VIDEO_FORCE_PROGRESSIVE

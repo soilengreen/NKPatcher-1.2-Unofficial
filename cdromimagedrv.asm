@@ -2,7 +2,7 @@
 ;;; cdromimagedrv.asm
 ;;;
 ;;; Copyright 2004 rmenhal
-;;; NKPatcher 1.2 - modified by soilengreen and Claude (Anthropic) 2026
+;;; NKPatcher 1.2 - modified by soilengreen and Claude (Anthropic) 2026-2027
 ;;;
 ;;; Licensed under GNU General Public License version 2. See the file COPYING
 ;;; for details.
@@ -128,9 +128,41 @@ installcdromimagedrv:
 	add	[cdrom_image_attach_and_link.devn+1],edi
 	add	[cdrom_image_create_virtual.dosn+1],edi
 	add	[cdrom_image_read.croua+1],edi
-	add	[process_user_attach.sfbuf+1],edi
-	add	[attach_virtual_disc.sfbuf+1],edi
-	add	[detach_virtual_disc.sfbuf+1],edi
+	;; 1.2 U35: slice_filenames (1 KB) is no longer in the expansion of the
+	;; kernel: with CCI the patches needed a 3rd page there, and something
+	;; of the system writes into that page (physical 3F000h with the kernels
+	;; 5101 and 5838): the video hooks of GAME_PATCHES got broken (UnleashX
+	;; screensaver, black screen when launching / IGR to the dash). Now the
+	;; buffer is a page of its own, kept on quick reboots, and the patches
+	;; fit in 2 pages, as in the original NKPatcher.
+	;; U35b: in low memory (512 KB - 1 MB), not at the top of the memory:
+	;; there D3D needs its own allocations (with U35 nothing could be
+	;; launched), and far from the kernel and its expansion.
+	pushad
+	push	byte 4			; PAGE_READWRITE
+	push	byte 0			; alignment
+	push	dword 000FFFFFh		; highest address: below 1 MB
+	push	dword 00080000h		; lowest address: 512 KB
+	push	dword 1000h		; one page
+	call	dword [MmAllocateContiguousMemoryEx]
+	mov	[esp+28],eax		; (EAX after popad)
+	popad
+	test	eax,eax
+	jz	near .exit		; no memory: no virtual DVD
+	pushad
+	mov	edi,eax
+	mov	ecx,1000h/4
+	xor	eax,eax
+	rep	stosd			; zeros (no slices)
+	mov	eax,[esp+28]
+	push	byte 1			; persist on quick reboots
+	push	dword 1000h
+	push	eax
+	call	dword [MmPersistContiguousMemory]
+	popad
+	mov	[process_user_attach.sfbuf+1],eax
+	mov	[attach_virtual_disc.sfbuf+1],eax
+	mov	[detach_virtual_disc.sfbuf+1],eax
 	add	[virtual_cdrom_dev_objstr+4],edi
 	add	[virtual_cdrom_dos_objstr+4],edi
 	add	[cdrom_image_read_tray_state.state+1],edi
@@ -1222,7 +1254,7 @@ process_user_attach:
 	
 	mov	ecx,[esi + ATTACH_USER_INPUT.num_slices]
 	lea	eax,[esi + ATTACH_USER_INPUT.slice_files]
-.sfbuf:	mov	edi,slice_filenames-cdrom_image_patch
+.sfbuf:	mov	edi,0			; slice_filenames (set at install, U35)
 	push	ecx
 	push	edi
 	lea	edx,[edi + IMAGE_SLICE_FILES.slice_files]
@@ -1292,7 +1324,7 @@ attach_virtual_disc:
 	push	esi
 	push	edi
 
-.sfbuf:	mov	esi,slice_filenames-cdrom_image_patch
+.sfbuf:	mov	esi,0			; slice_filenames (set at install, U35)
 	mov	edx,[esi + IMAGE_SLICE_FILES.num_slices]
 	test	edx,edx
 	mov	eax,STATUS_NO_MEDIA_IN_DEVICE
@@ -1562,7 +1594,7 @@ detach_virtual_disc:
 	call	cci_free_buf
 %endif
 	
-.sfbuf:	mov	eax,slice_filenames-cdrom_image_patch
+.sfbuf:	mov	eax,0			; slice_filenames (set at install, U35)
 	and	dword [eax + IMAGE_SLICE_FILES.num_slices],byte 0
 
 
@@ -1629,9 +1661,8 @@ TRAY_STATE_DISC_LOADED	equ 0x60
 tray_state:		dd TRAY_STATE_NO_DISC
 tray_state_changes:	dd 0
 	
-align 4
-
-slice_filenames:		times SLICE_FILENAMES_SIZE db 0
+;;; 1.2 U35: slice_filenames (SLICE_FILENAMES_SIZE bytes) is a page of its
+;;; own, allocated at install (installcdromimagedrv).
 	
 
 

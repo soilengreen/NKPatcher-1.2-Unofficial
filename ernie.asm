@@ -2,7 +2,7 @@
 ;;; Compile:	nasm -o ernie.xtf ernie.asm
 ;;;
 ;;; Original exploit (UDE / UDE2 / UXE / ndure) by rmenhal.
-;;; NKPatcher 1.2 - modified by soilengreen and Claude (Anthropic) 2026: clock dates updated,
+;;; NKPatcher 1.2 - modified by soilengreen and Claude (Anthropic) 2026-2027: clock dates updated,
 ;;;   tries 3 xbe paths in order (first one found is launched)
 ;;;
 
@@ -43,16 +43,16 @@ NtClose				dd 187
 				dd 0
 
 
-mintimefields	dw 2026		; Year
-		dw 12		; Month
-		dw 15+1		; Day
+mintimefields	dw 2027		; Year
+		dw 1		; Month
+		dw 1		; Day
 		dw 0		; Hour
 		dw 0		; Minute
 		dw 0		; Second
 		dw 0		; Milliseconds
 		dw 0		; Weekday (ignored)
 
-maxtimefields	dw 2099		; Year
+maxtimefields	dw 2039		; Year
 		dw 12		; Month
 		dw 31		; Day
 		dw 0		; Hour
@@ -64,9 +64,9 @@ maxtimefields	dw 2099		; Year
 
 ;;; xbe paths, tried in this order (folder;file). If none is found
 ;;; the first one is launched anyway.
-xbelist	db '\Device\Harddisk0\Partition2\bioses;default.xbe',0			; C:\bioses\default.xbe
-	db '\Device\Harddisk0\Partition2;default.xbe',0				; C:\default.xbe
-	db '\Device\Harddisk0\Partition1\bios;default.xbe',0			; E:\bios\default.xbe
+xbelist	db '\Device\Harddisk0\Partition2\xodash;bypass.xbe',0			; C:\xodash\bypass.xbe
+	db '\Device\Harddisk0\Partition2\rescuedash;default.xbe',0				; C:\rescuedash\default.xbe
+	db '\Device\Harddisk0\Partition1\tdata\rescuedash;default.xbe',0			; E:\tdata\rescuedash\default.xbe
 	db 0			; end of list
 
 

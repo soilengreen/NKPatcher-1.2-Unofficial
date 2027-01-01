@@ -1,7 +1,7 @@
 ;;; --------------------------------------------------------------------------
 ;;; lz4dec.asm - LZ4 block decompressor for the CCI virtual DVD support
 ;;; (LZ4 format by Yann Collet)
-;;; NKPatcher 1.2 - modified by soilengreen and Claude (Anthropic) 2026
+;;; NKPatcher 1.2 - modified by soilengreen and Claude (Anthropic) 2026-2027
 ;;;
 ;;; Position independent (only relative jumps, no absolute data), so it can
 ;;; be copied into kernel memory with the rest of the driver.

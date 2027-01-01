@@ -1,7 +1,7 @@
 ;;;
 ;;; nkpcfg.asm - reads E:\NKP12\nkpatcher.ini (NKP12_DIR + CFG_FILE)
 ;;;
-;;; NKPatcher 1.2 - soilengreen and Claude (Anthropic) 2026
+;;; NKPatcher 1.2 - soilengreen and Claude (Anthropic) 2026-2027
 ;;;
 ;;; Included by nkp_top.asm. Runs in the XBE, before the BIOS check.
 ;;; Replaces the old fan.bin, led.bin, video.bin, flicker.bin and shadowc.bin.

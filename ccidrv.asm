@@ -1,7 +1,7 @@
 ;;;
 ;;; ccidrv.asm - CCI (compressed ISO) support for the virtual DVD (CdRom1)
 ;;;
-;;; NKPatcher 1.2 - soilengreen and Claude (Anthropic) 2026
+;;; NKPatcher 1.2 - soilengreen and Claude (Anthropic) 2026-2027
 ;;;
 ;;; Licensed under GNU General Public License version 2. See the file COPYING
 ;;; for details.

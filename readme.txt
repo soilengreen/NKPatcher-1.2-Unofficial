@@ -1,6 +1,6 @@
 --------------------
-NKPatcher 1.2 - U34
-  soilengreen and Claude (Anthropic) 2026
+NKPatcher 1.2 - U35
+  soilengreen and Claude (Anthropic) 2026-2027
   (basado en NKPatcher 11 Unofficial, version recortada U05)
   Todos los cambios desde la 11 U04, ordenados: CAMBIOS_1.1U04_a_1.2.txt
 --------------------
@@ -33,10 +33,61 @@ CREDITS
    480p on a v1.6 Xbox).
  * Sifaw99: the first Kung Fu Chaos 480p patch (menus in 480p), the
    starting point of the Kung Fu Chaos fix.
- * soilengreen and Claude (Anthropic) (2026): NKPatcher 1.2.
+ * soilengreen and Claude (Anthropic) (2026-2027): NKPatcher 1.2.
 
  If any credit is missing or wrong, please accept my apologies and let me
  know so I can correct it.
+--------------------
+Version 1.2 U35 (definitiva)
+
+ * La U35b como version buena (probada en tres v1.6 y en una 1.0).
+ * VIDEO por defecto: 480p auto (config.inc: VIDEO_FORCE_PROGRESSIVE +
+   VIDEO_AUTO; nkpatcher.ini VIDEO = 3), igual que NKPConfig 2.22.
+ * ARREGLADO: GPF_FULLMODE no hacia nada en el kernel 5838. La variable
+   del "modo actual" se buscaba en AvSetDisplayMode con el patron
+   shr eax,3 / cmp [x],ebx (5101); en el 5838 es cmp [x],ecx. Ahora vale
+   cualquier registro (comprobado con los kernels 5101 y 5838). Ningun
+   juego de la tabla lo usa ahora.
+ * (2027-01-01) Creditos: soilengreen and Claude (Anthropic) 2026-2027.
+   Fecha minima del reloj: 01/01/2027 en config.inc (CLOCK_MIN) y en
+   ernie.asm (hasta nueva orden no se cambia).
+ * (2027-01-01) ernie.asm: fecha maxima del reloj 31/12/2039 (antes
+   31/12/2099).
+ * (2027-01-01) ernie.asm del pack: el tuyo, con tus rutas (C:\xodash\
+   bypass.xbe, C:\rescuedash\default.xbe, E:\tdata\rescuedash\
+   default.xbe) y los comentarios de cada ruta corregidos.
+ * Titulo del XBE NKP-V12_U35.
+
+--------------------
+Version 1.2 U35b (prueba)
+
+ * La U35 no lanzaba nada: la pagina del bufer slice_filenames se pedia
+   sin limite y el kernel la daba en lo mas alto de la memoria, donde D3D
+   necesita sus reservas. Ahora se pide en memoria baja, entre 512 KB y
+   1 MB, lejos del kernel y de su memoria anadida.
+ * Titulo del XBE NKP-V12_U35B.
+
+--------------------
+Version 1.2 U35 (primera prueba)
+
+ * ARREGLADO: con UnleashX el salvapantallas no oscurecia al entrar, al
+   salir la imagen se quedaba medio oscura y despues todo lo que se
+   lanzaba (juegos, apps, IGR al dash) se quedaba en negro y colgado.
+ * Causa: los parches que se quedan en el kernel van en una memoria que
+   NKPatcher anade justo detras de el. El NKPatcher original usaba 2
+   paginas (8 KB); con el CCI hacian falta 3, y algo del sistema escribe
+   en la 3a pagina (direccion fisica 3F000h en los kernels 5101 y
+   5838): ahi caian los ganchos de video de GAME_PATCHES y se
+   estropeaban. Pasaba desde que se anadio el CCI (1.1 U05C).
+ * Arreglo: el bufer de los nombres de las imagenes partidas
+   (slice_filenames, 1 KB) va ahora en una pagina propia, reservada al
+   arrancar y conservada en los reinicios rapidos. Los parches del kernel
+   vuelven a caber en 2 paginas, con CCI (quedan unos 360 bytes libres).
+ * Si alguna vez los parches pasan de 2 paginas, NASM da error al
+   compilar ("expansion of the kernel over 2 pages").
+ * Encontrado con las pruebas U34T, U34G, U34I, U34N y U34C.
+ * Titulo del XBE NKP-V12_U35.
+
 --------------------
 Version 1.2 U34
 
@@ -50,9 +101,10 @@ Version 1.2 U34
    SquarePants, Broken Sword: The Sleeping Dragon, Catwoman, MetalDungeon,
    Family Guy, Hitman 2, Metal Slug 3, I-Ninja...
  * GPF_NOFORCE se sigue respetando. Kung Fu Chaos va bien forzado (U33).
- * Valor por defecto (sin nkpatcher.ini o sin la clave VIDEO): 480p auto.
-   config.inc trae activados VIDEO_FORCE_PROGRESSIVE y VIDEO_AUTO, igual
-   que el valor por defecto de NKPConfig 2.22. Nueva importacion del kernel: ExQueryNonVolatileSetting.
+ * Valor por defecto (sin nkpatcher.ini o sin la clave VIDEO): default
+   (VIDEO = 0), igual que en NKPConfig 2.22. Para 480p auto por defecto,
+   activar VIDEO_FORCE_PROGRESSIVE y VIDEO_AUTO en config.inc.
+ * Nueva importacion del kernel: ExQueryNonVolatileSetting.
  * Si se cambia la marca de 480p en el dashboard, vale desde el siguiente
    arranque.
  * Titulo del XBE NKP-V12_U34.
