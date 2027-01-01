@@ -1,6 +1,6 @@
 =============================================================================
- NKPatcher 1.2 (U34) - changes from NKPatcher 11 U04
- soilengreen and Claude (Anthropic) 2026
+ NKPatcher 1.2 (U35) - changes from NKPatcher 11 U04
+ soilengreen and Claude (Anthropic) 2026-2027 - 2027-01-01
 =============================================================================
 
 
@@ -63,11 +63,15 @@
    perfect when forced (Antz Extreme Racing, SpongeBob, Broken Sword,
    Catwoman, MetalDungeon, Family Guy, Hitman 2, Metal Slug 3, I-Ninja...).
    VIDEO = 3 forces 480p only if 480p is on in the dashboard (read from the
-   EEPROM at boot); if not, nothing is forced. It is the default
-   (config.inc and NKPConfig 2.22).
+   EEPROM at boot); if not, nothing is forced. Only with the component
+   (HDTV) cable: with the composite cable nothing is forced.
+   Since U35 "480p auto" is the default, in config.inc and in NKPConfig.
  * Per-game flags in the patch table:
      GPF_NOFORCE   the game chooses its mode (no forced 480p)
      GPF_FULLMODE  the kernel always does the full mode change
+                   (U35: it now finds the "current mode" of the kernel in
+                   the 5838 kernel too; before, only in 5101. No game of
+                   the table uses it now.)
      GPF_FIELD     "which field is shown" is asked to the video chip
  * Kung Fu Chaos (NTSC) in 480p (U31, U33)
    With the picture forced to 480p the menus were fine, but the fights
@@ -93,6 +97,23 @@
      - the IGR hook changed the ECX and EDX registers;
      - VIDEO = 1 caused a reboot loop.
    All of them could corrupt the picture or stop the boot.
+ * Kernel memory (U35)
+   The patches that stay in the kernel go in memory NKPatcher adds right
+   after it. The original NKPatcher used 2 pages (8 KB); with CCI 3 were
+   needed. Now the buffer of the names of split images (1 KB) goes in a
+   page of its own in low memory, and the patches fit in 2 pages again,
+   like the original. If they ever go over, NASM stops with an error.
+   (One v1.6 that failed with UnleashX - screensaver half dark, nothing
+   launched after a while - was not NKPatcher: it booted its BIOS from a
+   bank of its Pico modchip; booting from the board's own BIOS it is fine.)
+ * The Warriors (5454009B), with 720p on in the dashboard
+   Hangs at the end of the intro and in Extras > Trailer when it is
+   launched from a dashboard that was in 720p (UnleashX, XBMC...). Also
+   with M8, the original NKPatcher and Cerbios (2.4.2 and 3.10 show the
+   trailer once). Fine from EvoX or behind the Rocky5 480p loaders: they
+   leave their last picture saved for the next XBE (PersistDisplay) and
+   the game needs it. Nothing to do in NKPatcher: VideoFix (NKPConfig
+   2.23, VIDEO FIX) does the same in front of the game.
 
 
 -----------------------------------------------------------------------------
@@ -127,8 +148,11 @@
  * Three normal dashboards, three with the tray open (dual boot) and three
    rescue dashboards with their own LED colour. The first one that exists
    is launched.
- * CLOCK_MIN: if the clock is before that date, it is moved forward to it.
- * ernie.asm: list of fallback dashboards.
+ * CLOCK_MIN (01/01/2027): if the clock is before that date, it is moved
+   forward to it.
+ * ernie.asm: list of fallback dashboards (C:\xodash\bypass.xbe,
+   C:\rescuedash\default.xbe, E:\tdata\rescuedash\default.xbe, the first
+   one found); clock from 01/01/2027 to 31/12/2039.
 
 
 -----------------------------------------------------------------------------
@@ -152,7 +176,7 @@
  10. BUILD
 -----------------------------------------------------------------------------
  * NASM 0.98 (make_nkp12.bat); every short / near jump is checked.
- * Output: evoxdash.xbe (habibi signed). XBE title: NKP-V12_U34.
+ * Output: evoxdash.xbe (habibi signed). XBE title: NKP-V12_U35.
 
 
 -----------------------------------------------------------------------------
@@ -172,6 +196,6 @@
                            to REPEATMODE
    Sifaw99                 the first Kung Fu Chaos 480p patch, the
                            starting point of the fix
-   soilengreen and Claude (Anthropic)   NKPatcher 1.2
+   soilengreen and Claude (Anthropic)   NKPatcher 1.2 (2026-2027)
 
 =============================================================================
