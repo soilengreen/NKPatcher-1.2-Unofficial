@@ -45,7 +45,7 @@ NtClose				dd 187
 
 mintimefields	dw 2027		; Year
 		dw 1		; Month
-		dw 1		; Day
+		dw 1+1		; Day
 		dw 0		; Hour
 		dw 0		; Minute
 		dw 0		; Second

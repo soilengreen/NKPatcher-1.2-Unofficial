@@ -31,6 +31,9 @@
 ;;;   UDMA          = 2            2 = the kernel's (UDMA 2), 3 / 4 / 5 = that
 ;;;                                UDMA for the hard disk (needs an 80-wire
 ;;;                                cable); tray open at boot = 2 (1.2 U26)
+;;;                                AUTO = the highest UDMA of the disk if it
+;;;                                sees an 80-wire cable, UDMA 2 with a
+;;;                                40-wire one (1.2 U36, Rocky5's check)
 ;;;   REPEATMODE    = 1            1 = every AvSetDisplayMode is done twice
 ;;;                                (the scrambled picture of some games in
 ;;;                                480p on a v1.6), 0 = once (1.2 U25)
@@ -410,8 +413,13 @@ cfg_bioscheck:				; 1 check the BIOS, 0 do not (1.2 U20)
 	mov	[bios_check_on],al
 .x:	ret
 
-cfg_udma:				; 2..5 (1.2 U26)
-	call	cfg_dec
+cfg_udma:				; 2..5 (1.2 U26), AUTO (1.2 U36)
+	mov	edi,cfg_w_auto
+	call	cfg_same
+	jne	short .num
+	mov	byte [udma_mode],UDMA_AUTO
+	ret
+.num:	call	cfg_dec
 	jc	short .x
 	cmp	eax,byte 2
 	jb	short .x
@@ -635,6 +643,7 @@ cfg_l_off		db 'OFF',0
 cfg_l_led_off		db 'LED_OFF',0
 
 cfg_w_off	db 'OFF',0		; (IGR_* = OFF)
+cfg_w_auto	db 'AUTO',0		; (UDMA = AUTO, 1.2 U36)
 
 cfg_p_c		db DRIVE_C,0
 cfg_p_e		db DRIVE_E,0

@@ -93,6 +93,11 @@
 ;;;   open = always UDMA 2). UDMA 3 or more needs an 80-wire cable: with the
 ;;;   original 40-wire cable it can damage the data on the disk.
 ;;;   UDMA in nkpatcher.ini changes it.
+;;;   1.2 U36: UDMA_AUTO (UDMA = AUTO in nkpatcher.ini): the highest UDMA of
+;;;   the disk (up to 5) only if the disk says it sees an 80-wire cable
+;;;   (IDENTIFY word 93 bit 13, Rocky5's check); with a 40-wire cable UDMA 2
+;;;   stays. If word 93 is not valid it can't tell, and goes up anyway.
+%define UDMA_AUTO	6		; (value of UDMA_MODE for AUTO)
 %define UDMA_MODE	2
 ;;;---------------------------------------------------------------------------
 ;;; tray boot enable (dual boot)

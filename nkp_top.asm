@@ -257,6 +257,10 @@ set_auto.
 ;;;	nothing. The DVD (slave) is not touched.
 ;;;	UDMA 3 or more needs an 80-wire cable: with the original 40-wire
 ;;;	cable it can damage the data on the disk.
+;;;	1.2 U36: AUTO (UDMA_AUTO): after the IDENTIFY, word 93 (hardware
+;;;	reset result): if it is valid (bits 15-14 = 01) and bit 13 is 0 (the
+;;;	disk sees no 80-wire cable), nothing is done (UDMA 2). Otherwise the
+;;;	highest UDMA of the disk, up to 5. (Cable check by Rocky5.)
 ;;;--------------------------------------------------------------------------
 ;;;-------------------------------------
 ;;; 1.2 U34: VIDEO = 3 (AUTO). The 480p forcing stays only if 480p is on in
@@ -286,7 +290,7 @@ udma_set:
 	movzx	eax,byte [udma_mode]
 	cmp	al,2
 	jbe	near .ret		; 2: the kernel's UDMA 2
-	cmp	al,5
+	cmp	al,UDMA_AUTO		; (1.2 U36: AUTO)
 	ja	near .ret
 	pushad
 	mov	ebp,esp
@@ -332,8 +336,21 @@ udma_set:
 	call	.wait
 	test	byte [ebp-516+53*2],4	; word 88 is valid
 	jz	near .end
-	movzx	eax,byte [ebp-516+88*2]	; UDMA modes of the disk (bits 0-6)
 	movzx	ebx,byte [udma_mode]
+	cmp	bl,UDMA_AUTO
+	jne	short .cable_ok
+	;; 1.2 U36, AUTO: cable check (word 93, only when the word is valid),
+	;; by Rocky5
+	mov	ax,[ebp-516+93*2]
+	mov	cx,ax
+	and	cx,0C000h
+	cmp	cx,4000h
+	jne	short .auto		; not valid: can't tell, go up anyway
+	test	ax,2000h		; 80-wire cable detected
+	jz	near .end		; 40-wire: UDMA 2 stays
+.auto:	mov	ebx,5			; the highest the disk has, up to 5
+.cable_ok:
+	movzx	eax,byte [ebp-516+88*2]	; UDMA modes of the disk (bits 0-6)
 .fit:	bt	eax,ebx
 	jc	short .mode
 	dec	ebx

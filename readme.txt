@@ -1,5 +1,5 @@
 --------------------
-NKPatcher 1.2 - U35
+NKPatcher 1.2 - U36
   soilengreen and Claude (Anthropic) 2026-2027
   (basado en NKPatcher 11 Unofficial, version recortada U05)
   Todos los cambios desde la 11 U04, ordenados: CAMBIOS_1.1U04_a_1.2.txt
@@ -30,13 +30,24 @@ CREDITS
    working by the code segment expansion of NKPatcher (xboxapp.asm).
  * Rocky5 (XBMC4Gamers): the "480p Game Loaders" (CDX / EvoX / PD1), the
    clue that led to REPEATMODE (the scrambled picture of some games in
-   480p on a v1.6 Xbox).
+   480p on a v1.6 Xbox); the 40 / 80-wire cable check of UDMA = AUTO.
  * Sifaw99: the first Kung Fu Chaos 480p patch (menus in 480p), the
    starting point of the Kung Fu Chaos fix.
  * soilengreen and Claude (Anthropic) (2026-2027): NKPatcher 1.2.
 
  If any credit is missing or wrong, please accept my apologies and let me
  know so I can correct it.
+--------------------
+Version 1.2 U36 - 2027-01-02
+
+ * UDMA = AUTO (nuevo; por defecto sigue UDMA 2): el UDMA mas alto del
+   disco (hasta 5) solo si el disco dice que ve un cable de 80 hilos
+   (IDENTIFY, palabra 93 bit 13). Con cable de 40 hilos se queda en
+   UDMA 2. Si la palabra 93 no es valida no se puede saber y sube igual.
+   La comprobacion del cable es de Rocky5. UDMA 3 / 4 / 5 como antes (sin
+   comprobar el cable). Con la bandeja abierta, siempre UDMA 2.
+ * Titulo del XBE NKP-V12_U36.
+
 --------------------
 Version 1.2 U35 (definitiva)
 
