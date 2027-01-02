@@ -1,12 +1,16 @@
+=============================================================================
  NKPatcher 1.2 (U36) - changes from NKPatcher 11 U04
- 
+ soilengreen and Claude (Anthropic) 2026-2027 - 2027-01-02
+=============================================================================
+
+
 -----------------------------------------------------------------------------
  1. SETTINGS FILE: E:\NKP12\nkpatcher.ini
 -----------------------------------------------------------------------------
  * Read at boot, before anything is patched. Up to 8 KB of it is read.
  * Keys:
      LED, FAN, VIDEO (default / force 480p / VGA / auto), FLICKER,
-     SHADOWC, HDD (F or F+G), UDMA, BIOSCHECK, DASH, DUALBOOT, LED_DUALBOOT,
+     SHADOWC, HDD (F or F+G), UDMA, BIOSCHECK, DASH, DeUALBOOT, LED_DUALBOOT,
      DASH_DUALBOOT, IGR_DASH, IGR_GAME, IGR_FULL, REPEATMODE
  * Missing or bad values are taken from config.inc.
  * Paths with C: E: F: G: X: Y: Z: or \Device\..., 127 characters at most.
