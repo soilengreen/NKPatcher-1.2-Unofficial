@@ -1,6 +1,5 @@
 =============================================================================
- NKPatcher 1.2 (U35) - changes from NKPatcher 11 U04
- soilengreen and Claude (Anthropic) 2026-2027 - 2027-01-01
+ NKPatcher 1.2 (U36) - changes from NKPatcher 11 U04
 =============================================================================
 
 
@@ -117,11 +116,15 @@
 
 
 -----------------------------------------------------------------------------
- 5. HARD DISK SPEED: UDMA (U26)
+ 5. HARD DISK SPEED: UDMA (U26, AUTO in U36)
 -----------------------------------------------------------------------------
  * UDMA = 2 (default): the kernel's UDMA 2 (33 MB/s), nothing is done.
    UDMA = 3 / 4 / 5: UDMA 44 / 66 / 100 MB/s for the hard disk, if the
    disk has it (otherwise the highest mode it has).
+   UDMA = AUTO (U36): the highest UDMA of the disk (up to 5) only if the
+   disk reports an 80-wire cable (IDENTIFY word 93, bit 13; the cable
+   check is Rocky5's). With a 40-wire cable it stays at UDMA 2. If word
+   93 is not valid the cable can't be known and it goes up anyway.
  * The kernel sets the UDMA mode only in its INIT code and never again
    (checked in the 5101 and 5838 kernels), so NKPatcher sets it once at
    every cold boot: IDENTIFY, SET FEATURES (transfer mode, and keep it
@@ -130,7 +133,8 @@
  * Only with the tray closed at boot: booting with the tray open always
    keeps UDMA 2, to fix a bad setting with NKPConfig.
  * UDMA 3 or more needs an 80-wire cable. With the original 40-wire cable
-   it can damage the data on the disk.
+   it can damage the data on the disk. UDMA 3 / 4 / 5 don't check the
+   cable; AUTO does.
 
 
 -----------------------------------------------------------------------------
@@ -176,7 +180,7 @@
  10. BUILD
 -----------------------------------------------------------------------------
  * NASM 0.98 (make_nkp12.bat); every short / near jump is checked.
- * Output: evoxdash.xbe (habibi signed). XBE title: NKP-V12_U35.
+ * Output: evoxdash.xbe (habibi signed). XBE title: NKP-V12_U36.
 
 
 -----------------------------------------------------------------------------
@@ -193,7 +197,8 @@
    Yann Collet             LZ4
    XBpartitioner, Phoenix Bios Loader
    Rocky5 (XBMC4Gamers)    the "480p Game Loaders", the clue that led
-                           to REPEATMODE
+                           to REPEATMODE, the 40 / 80-wire cable check
+                           of UDMA = AUTO
    Sifaw99                 the first Kung Fu Chaos 480p patch, the
                            starting point of the fix
    soilengreen and Claude (Anthropic)   NKPatcher 1.2 (2026-2027)
