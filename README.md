@@ -200,5 +200,3 @@
    Sifaw99                 the first Kung Fu Chaos 480p patch, the
                            starting point of the fix
    soilengreen and Claude (Anthropic)   NKPatcher 1.2 (2026-2027)
-
-=============================================================================
